@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CSP Support Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <style>
+      :root {
+        --brand: #2563eb; --brand-dark: #1d4ed8; --bg: #f1f5f9; --card: #ffffff;
+        --text: #0f172a; --muted: #64748b; --border: #e2e8f0;
+        --good: #16a34a; --warn: #f59e0b; --bad: #dc2626;
+      }
+      * { box-sizing: border-box; }
+      body { font-family: "Segoe UI", system-ui, sans-serif; margin: 0; background: var(--bg); color: var(--text); }
+      header { background: #fff; border-bottom: 1px solid var(--border); padding: 16px 28px; position: sticky; top: 0; z-index: 10; }
+      .titlebar { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px; }
+      header h1 { margin: 0; font-size: 20px; }
+      header p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+      .refresh-meta { font-size: 12px; color: var(--muted); text-align: right; }
+      .refresh-meta strong { color: var(--text); }
+      .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-top: 16px; }
+      .field { display: flex; flex-direction: column; gap: 4px; }
+      .field label { font-size: 12px; font-weight: 600; color: var(--muted); }
+      select { padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #fff; min-width: 260px; }
+      input[type="date"] { padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #fff; color: var(--text); }
+      input[type="text"], textarea { padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #fff; color: var(--text); font-family: inherit; width: 100%; }
+      textarea { resize: vertical; min-height: 84px; }
+      .mt-form { display: flex; flex-direction: column; gap: 12px; }
+      .mt-form .row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+      .mt-top { display: grid; grid-template-columns: 300px 1fr; gap: 16px; margin-bottom: 24px; align-items: start; }
+      @media (max-width: 800px) { .mt-top { grid-template-columns: 1fr; } }
+      .req { color: var(--bad); }
+      .row-btn { background: none; border: none; color: var(--brand); font-size: 12px; font-weight: 600; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+      .row-btn:hover { background: #eff6ff; }
+      .row-btn.danger { color: var(--bad); }
+      .row-btn.danger:hover { background: #fef2f2; }
+      .edit-row td { background: #f8fafc; vertical-align: top; }
+      .edit-row textarea { min-height: 70px; }
+      .mt-user { font-size: 13px; color: var(--muted); }
+      .mt-msg { min-height: 16px; }
+      td.wrap { white-space: pre-wrap; max-width: 620px; }
+      .ranges { display: flex; gap: 6px; flex-wrap: wrap; }
+      .range-btn { padding: 8px 14px; border: 1px solid var(--border); background: #fff; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; }
+      .range-btn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+      .tabs { display: flex; gap: 4px; margin-top: 16px; border-bottom: 1px solid var(--border); }
+      .tab-btn { padding: 10px 18px; border: none; background: none; font-size: 14px; font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+      .tab-btn:hover { color: var(--text); }
+      .tab-btn.active { color: var(--brand); border-bottom-color: var(--brand); }
+      button.action { padding: 9px 16px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+      button.primary { background: var(--brand); color: #fff; }
+      button.primary:hover { background: var(--brand-dark); }
+      button.secondary { background: #fff; color: var(--brand); border: 1px solid var(--brand); }
+      button:disabled { opacity: 0.5; cursor: not-allowed; }
+      main { padding: 24px 28px; max-width: 1280px; margin: 0 auto; }
+      .status { font-size: 14px; margin: 8px 0 0; min-height: 18px; }
+      .status.error { color: var(--bad); }
+      .status.ok { color: var(--good); }
+      .hidden { display: none !important; }
+      .empty { text-align: center; color: var(--muted); padding: 80px 20px; }
+      .kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; margin-bottom: 24px; }
+      .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+      .kpi .label { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+      .kpi .value { font-size: 30px; font-weight: 700; margin-top: 4px; }
+      .kpi .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+      .kpi.accent-open { border-left: 4px solid var(--brand); }
+      .kpi.accent-pending { border-left: 4px solid var(--warn); }
+      .kpi.accent-urgent { border-left: 4px solid var(--bad); }
+      .kpi.accent-resolved { border-left: 4px solid var(--good); }
+      .kpi .value.good { color: var(--good); }
+      .kpi .value.warn { color: var(--warn); }
+      .kpi .value.bad { color: var(--bad); }
+      .kpi-clickable { cursor: pointer; transition: box-shadow .12s, transform .12s; }
+      .kpi-clickable:hover { box-shadow: 0 2px 10px rgba(37,99,235,0.18); transform: translateY(-1px); }
+      .kpi-active { outline: 2px solid var(--brand); outline-offset: -1px; }
+      .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+      @media (max-width: 800px) { .grid2 { grid-template-columns: 1fr; } .kpi .value { font-size: 26px; } }
+      .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 24px; }
+      .panel h3 { margin: 0 0 12px; font-size: 15px; }
+      .chart-wrap { position: relative; height: 260px; }
+      .chart-wrap.tall { height: 340px; }
+      table { width: 100%; border-collapse: collapse; font-size: 13px; }
+      th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+      th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; }
+      th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+      th.sortable:hover { color: var(--brand); }
+      td a { color: var(--brand); text-decoration: none; font-weight: 600; }
+      .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: capitalize; }
+      .st-new, .st-open { background: #dbeafe; color: #1d4ed8; }
+      .st-pending { background: #fef3c7; color: #b45309; }
+      .st-hold { background: #ede9fe; color: #6d28d9; }
+      .st-solved, .st-closed { background: #dcfce7; color: #15803d; }
+      .pr-urgent { background: #fee2e2; color: #b91c1c; }
+      .pr-high { background: #ffedd5; color: #c2410c; }
+      .pr-normal { background: #e0e7ff; color: #4338ca; }
+      .pr-low { background: #f1f5f9; color: #475569; }
+      .table-wrap { max-height: 720px; overflow: auto; }
+      .table-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+      .note { font-size: 12px; color: var(--muted); margin-top: 10px; }
+      .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(37,99,235,0.3); border-top-color: var(--brand); border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: -2px; margin-right: 6px; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--good); margin-right: 5px; animation: pulse 1.6s infinite; }
+      @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="titlebar">
+        <div>
+          <h1>Helpdesk Support Dashboard</h1>
+          <p>Live Zendesk support data. Auto-refreshes every 15 minutes.</p>
+        </div>
+        <div class="refresh-meta">
+          <div><span class="live-dot"></span>Auto-refresh: <strong>15 min</strong></div>
+          <div id="lastUpdated">Not loaded yet</div>
+          <div id="nextRefresh"></div>
+        </div>
+      </div>
+      <div class="tabs" id="tabs">
+        <button class="tab-btn active" data-tab="dashboard">Support Dashboard</button>
+        <button class="tab-btn" data-tab="employee">Employee KPI</button>
+        <button class="tab-btn" data-tab="maintenance">Maintenance Minutes</button>
+      </div>
+      <div class="controls">
+        <div class="field" id="customerField">
+          <label for="customer">View</label>
+          <select id="customer"><option value="">Loading…</option></select>
+        </div>
+        <div class="field">
+          <label>Time Range</label>
+          <div class="ranges" id="ranges"></div>
+        </div>
+        <div class="field hidden" id="customRange">
+          <label>Custom Range</label>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input type="date" id="customStart" />
+            <span style="color:var(--muted);font-size:13px;">to</span>
+            <input type="date" id="customEnd" />
+            <button class="action primary" id="applyCustom">Apply</button>
+          </div>
+        </div>
+        <button class="action primary" id="refresh">Refresh Now</button>
+        <button class="action secondary" id="download" disabled>Download Word Report (AI)</button>
+      </div>
+      <div class="status" id="status"></div>
+    </header>
+
+    <main>
+      <div id="empty" class="empty">Choose <strong>All Customers</strong> for a company-wide overview, or pick a customer for details.</div>
+
+      <section id="dashboard" class="hidden">
+        <div class="kpis" id="kpis"></div>
+
+        <!-- Single customer view -->
+        <div id="customerView">
+          <div class="grid2">
+            <div class="panel"><h3>Tickets by Status</h3><div class="chart-wrap"><canvas id="statusChart"></canvas></div></div>
+            <div class="panel"><h3>Tickets by Priority</h3><div class="chart-wrap"><canvas id="priorityChart"></canvas></div></div>
+          </div>
+          <div class="panel">
+            <div class="table-head"><h3 style="margin:0">Ticket Details</h3><span id="ticketCount" class="refresh-meta"></span></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>ID</th><th>Subject</th><th>Status</th><th>Priority</th><th>On-site / Remote</th><th class="sortable" data-sort="srEngineer">Sr Engineer</th><th class="sortable" data-sort="created_at">Created</th><th class="sortable" data-sort="updated_at">Updated</th></tr></thead>
+                <tbody id="ticketRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- All customers overview -->
+        <div id="overviewView" class="hidden">
+          <div class="grid2">
+            <div class="panel"><h3>Tickets by Status (All)</h3><div class="chart-wrap"><canvas id="ovStatusChart"></canvas></div></div>
+            <div class="panel"><h3>Tickets by Priority (All)</h3><div class="chart-wrap"><canvas id="ovPriorityChart"></canvas></div></div>
+          </div>
+          <div class="panel">
+            <div class="table-head"><h3 style="margin:0">Ticket Details</h3><span id="ovTicketCount" class="refresh-meta"></span></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>ID</th><th>Customer</th><th>Subject</th><th>Status</th><th>Priority</th><th>On-site / Remote</th><th class="sortable" data-sort="engineer">Engineer</th><th class="sortable" data-sort="srEngineer">Sr Engineer</th><th class="sortable" data-sort="created_at">Created</th><th class="sortable" data-sort="updated_at">Updated</th></tr></thead>
+                <tbody id="ovTicketRows"></tbody>
+              </table>
+            </div>
+            <div class="note" id="ovNote"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Employee KPI (all customers, engineers + senior engineers) -->
+      <section id="employeeSection" class="hidden">
+        <div class="kpis" id="empKpis"></div>
+        <div class="panel">
+          <h3>Tickets by Employee <span style="font-weight:400;color:var(--muted);font-size:12px">(engineers &amp; senior engineers &mdash; click a bar to see that employee's tickets)</span></h3>
+          <div class="chart-wrap tall"><canvas id="empChart"></canvas></div>
+        </div>
+        <div class="panel">
+          <div class="table-head"><h3 style="margin:0">Ticket Details</h3><span id="empTicketCount" class="refresh-meta"></span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>Customer</th><th>Subject</th><th>Status</th><th>Priority</th><th>On-site / Remote</th><th class="sortable" data-sort="engineer">Engineer</th><th class="sortable" data-sort="srEngineer">Sr Engineer</th><th class="sortable" data-sort="created_at">Created</th><th class="sortable" data-sort="updated_at">Updated</th></tr></thead>
+              <tbody id="empTicketRows"></tbody>
+            </table>
+          </div>
+          <div class="note" id="empNote"></div>
+        </div>
+      </section>
+
+      <!-- Maintenance partner meeting minutes (add customers, log daily updates) -->
+      <section id="maintenanceSection" class="hidden">
+        <div class="mt-top">
+          <div class="panel">
+            <h3>Add Customer</h3>
+            <form class="mt-form" id="addCustomerForm">
+              <div class="field">
+                <label for="newCustomerName">Customer name</label>
+                <input type="text" id="newCustomerName" placeholder="e.g. Acme Manufacturing" autocomplete="off" />
+              </div>
+              <button class="action primary" type="submit">Add Customer</button>
+              <div class="status mt-msg" id="mtCustomerMsg"></div>
+            </form>
+          </div>
+          <div class="panel">
+            <h3>Log Daily Update</h3>
+            <form class="mt-form" id="addUpdateForm">
+              <div class="row">
+                <div class="field" style="flex:1">
+                  <label for="mtCustomer">Customer</label>
+                  <select id="mtCustomer" style="min-width:0;width:100%"><option value="">No customers yet</option></select>
+                </div>
+                <div class="field">
+                  <label for="mtDate">Date</label>
+                  <input type="date" id="mtDate" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="mtText">Update <span class="req">*</span></label>
+                <textarea id="mtText" placeholder="What was done for this customer today…"></textarea>
+              </div>
+              <div class="row" style="justify-content:space-between">
+                <span class="mt-user">Logging as <span class="req">*</span> <strong id="mtUser">…</strong></span>
+                <button class="action primary" type="submit">Save Update</button>
+              </div>
+              <div class="status mt-msg" id="mtUpdateMsg"></div>
+            </form>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="table-head">
+            <h3 style="margin:0">Daily Updates</h3>
+            <span id="mtUpdateCount" class="refresh-meta"></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th style="width:170px">Customer</th><th style="width:110px">Date</th><th>Update</th><th style="width:160px">Logged By</th><th style="width:150px">Logged At</th><th style="width:120px">Actions</th></tr></thead>
+              <tbody id="mtUpdateRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const customerEl = document.getElementById('customer');
+      const rangesEl = document.getElementById('ranges');
+      const refreshBtn = document.getElementById('refresh');
+      const downloadBtn = document.getElementById('download');
+      const statusEl = document.getElementById('status');
+      const emptyEl = document.getElementById('empty');
+      const dashEl = document.getElementById('dashboard');
+      const customerView = document.getElementById('customerView');
+      const overviewView = document.getElementById('overviewView');
+      const employeeSection = document.getElementById('employeeSection');
+      const customerField = document.getElementById('customerField');
+      const tabsEl = document.getElementById('tabs');
+      const customRangeField = document.getElementById('customRange');
+      const customStartEl = document.getElementById('customStart');
+      const customEndEl = document.getElementById('customEnd');
+      const applyCustomBtn = document.getElementById('applyCustom');
+      const lastUpdatedEl = document.getElementById('lastUpdated');
+      const nextRefreshEl = document.getElementById('nextRefresh');
+
+      // Maintenance Minutes tab elements.
+      const maintenanceSection = document.getElementById('maintenanceSection');
+      const controlsEl = document.querySelector('.controls');
+      const addCustomerForm = document.getElementById('addCustomerForm');
+      const newCustomerNameEl = document.getElementById('newCustomerName');
+      const mtCustomerMsgEl = document.getElementById('mtCustomerMsg');
+      const addUpdateForm = document.getElementById('addUpdateForm');
+      const mtCustomerEl = document.getElementById('mtCustomer');
+      const mtDateEl = document.getElementById('mtDate');
+      const mtTextEl = document.getElementById('mtText');
+      const mtUserEl = document.getElementById('mtUser');
+      const mtUpdateMsgEl = document.getElementById('mtUpdateMsg');
+      const mtUpdateCountEl = document.getElementById('mtUpdateCount');
+      const mtUpdateRowsEl = document.getElementById('mtUpdateRows');
+      const maintenance = { user: '', authenticated: false, loaded: false };
+      let mtUpdates = [];
+      // Increments whenever the view/tab changes; in-flight loads compare their
+      // captured value against this and abort rendering if it no longer matches.
+      let loadSeq = 0;
+
+      const REFRESH_MS = 15 * 60 * 1000;
+      const PALETTE = ['#2563eb', '#f59e0b', '#7c3aed', '#16a34a', '#64748b', '#dc2626', '#0891b2'];
+      const STATUS_COLORS = { new: '#2563eb', open: '#3b82f6', pending: '#f59e0b', hold: '#7c3aed', solved: '#16a34a', closed: '#15803d' };
+      const PRIORITY_COLORS = { urgent: '#dc2626', high: '#f97316', normal: '#4f46e5', low: '#94a3b8' };
+
+      const ROLLING_RANGES = [
+        { k: 'today', l: 'Today' }, { k: 'yesterday', l: 'Yesterday' }, { k: 'this_month', l: 'This Month' },
+        { k: 'prev_month', l: 'Previous Month' }, { k: 'this_year', l: 'This Year' },
+      ];
+      const CALENDAR_RANGES = [
+        { k: 'today', l: 'Today' }, { k: 'yesterday', l: 'Yesterday' }, { k: 'this_month', l: 'This Month' },
+        { k: 'prev_month', l: 'Previous Month' }, { k: 'this_year', l: 'This Year' },
+      ];
+      // Employee KPI ranges: no daily buckets, plus a user-selectable custom range.
+      const EMPLOYEE_RANGES = [
+        { k: 'this_month', l: 'This Month' }, { k: 'prev_month', l: 'Previous Month' },
+        { k: 'this_year', l: 'This Year' }, { k: 'custom', l: 'Custom Range' },
+      ];
+      const selectedRange = { customer: 'today', overview: 'today', employee: 'this_month' };
+      const customRangeVal = { start: '', end: '' };
+
+      const charts = {};
+      let currentTab = 'dashboard';
+      let refreshTimer = null;
+      let countdownTimer = null;
+      let nextRefreshAt = 0;
+      // Holds the currently displayed dataset so KPI clicks can re-filter the table.
+      let view = { mode: 'customer', details: [], subdomain: '', total: 0, sampled: false, filter: 'all', sortField: null, sortDir: null, sortRotation: 0 };
+
+      const isOverview = () => customerEl.value === 'all';
+      const mode = () => (isOverview() ? 'overview' : 'customer');
+      // Which selectedRange bucket the visible time-range buttons control.
+      const rangeKey = () => (currentTab === 'employee' ? 'employee' : mode());
+
+      function setStatus(msg, kind = '') { statusEl.innerHTML = msg; statusEl.className = 'status ' + kind; }
+      function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+      function fmtDate(iso) { if (!iso) return '-'; const d = new Date(iso); return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+      function fmtPct(pct) { return pct == null ? 'N/A' : `${pct.toFixed(1)}%`; }
+      function csatClass(pct) { if (pct == null) return ''; if (pct >= 90) return 'good'; if (pct >= 70) return 'warn'; return 'bad'; }
+
+      function renderRanges() {
+        const set = currentTab === 'employee' ? EMPLOYEE_RANGES : isOverview() ? CALENDAR_RANGES : ROLLING_RANGES;
+        const active = selectedRange[rangeKey()];
+        rangesEl.innerHTML = set.map((r) =>
+          `<button class="range-btn ${r.k === active ? 'active' : ''}" data-range="${r.k}">${r.l}</button>`
+        ).join('');
+        updateCustomRangeVisibility();
+      }
+
+      // Shows the custom date pickers only on the Employee tab with 'custom' active.
+      function updateCustomRangeVisibility() {
+        const show = currentTab === 'employee' && selectedRange.employee === 'custom';
+        customRangeField.classList.toggle('hidden', !show);
+      }
+
+      async function loadCustomers() {
+        try {
+          const res = await fetch('/api/organizations');
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Failed to load customers');
+          customerEl.innerHTML =
+            '<option value="">Select a view…</option><option value="all">\uD83C\uDF10 All Customers (Overview)</option>';
+          for (const org of data.organizations) {
+            const opt = document.createElement('option');
+            opt.value = org.id; opt.textContent = org.name;
+            customerEl.appendChild(opt);
+          }
+          // Land on the All Customers overview by default.
+          customerEl.value = 'all';
+          renderRanges();
+          loadData();
+        } catch (err) {
+          customerEl.innerHTML = '<option value="">Error loading customers</option>';
+          setStatus(err.message, 'error');
+        }
+      }
+
+      function kpiCard(label, value, sub, cls = '', accent = '', filter = '') {
+        const clickable = filter ? ` kpi-clickable" data-filter="${filter}` : '';
+        return `<div class="kpi ${accent}${clickable}"><div class="label">${label}</div>` +
+          `<div class="value ${cls}">${value}</div><div class="sub">${sub || ''}</div></div>`;
+      }
+
+      // Maps a KPI filter key to the ticket statuses it includes.
+      function matchesFilter(status, filter) {
+        switch (filter) {
+          case 'open': return status === 'new' || status === 'open';
+          case 'pending': return status === 'pending';
+          case 'hold': return status === 'hold';
+          case 'resolved': return status === 'solved' || status === 'closed';
+          default: return true; // 'all'
+        }
+      }
+
+      function ticketLink(id) {
+        return view.subdomain ? `https://${view.subdomain}.zendesk.com/agent/tickets/${id}` : '#';
+      }
+
+      function scorePill(score) {
+        if (score === 'good') return '<span class="pill st-solved">\uD83D\uDC4D Good</span> ';
+        if (score === 'bad') return '<span class="pill pr-urgent">\uD83D\uDC4E Bad</span> ';
+        return '';
+      }
+
+      // Updates the sort indicator on the active table's sortable headers.
+      function updateSortIndicators(isOv, sortField, suffix) {
+        const scope = view.mode === 'employee' ? employeeSection : isOv ? overviewView : customerView;
+        scope.querySelectorAll('th.sortable').forEach((th) => {
+          const base = th.dataset.label || th.textContent.trim();
+          th.dataset.label = base;
+          th.textContent = base + (sortField && th.dataset.sort === sortField ? suffix : '');
+        });
+      }
+
+      // Renders the ticket table for the active view, applying the active filter.
+      function renderTicketTable() {
+        const isEmp = view.mode === 'employee';
+        const isOv = view.mode === 'overview' || isEmp;
+        const isCsat = view.filter === 'csat';
+        const SPECIAL = {
+          csat: 'rated',
+          updated: 'updated',
+          pending_all: 'pendingAll',
+          hold_all: 'holdAll',
+          aged_pending: 'agedPending',
+          aged_hold: 'agedHold',
+          aged_open: 'agedOpen',
+        };
+        const specialKey = SPECIAL[view.filter];
+        let rows;
+        if (view.filter === 'engineer') {
+          rows = view.details.filter((t) =>
+            (t.engineer || '-') === view.engineerFilter ||
+            (t.srEngineer || '-') === view.engineerFilter
+          );
+        } else {
+          rows = specialKey
+            ? (view[specialKey] || [])
+            : view.details.filter((t) => matchesFilter(t.status, view.filter));
+        }
+        const sortField = view.sortField;
+        const sortDir = view.sortDir || 'desc';
+        const dateFields = ['created_at', 'updated_at'];
+        let topName = '';
+        if (sortField) {
+          if (dateFields.includes(sortField)) {
+            rows = [...rows].sort((a, b) => {
+              const av = new Date(a[sortField] || 0).getTime();
+              const bv = new Date(b[sortField] || 0).getTime();
+              return sortDir === 'asc' ? av - bv : bv - av;
+            });
+          } else {
+            // Text columns (engineer / srEngineer): each click rotates which
+            // name is grouped at the top; unassigned ("-") rows stay at the bottom.
+            const names = [...new Set(rows.map((r) => String(r[sortField] || '-')))]
+              .filter((v) => v !== '-')
+              .sort((a, b) => a.localeCompare(b));
+            if (names.length) {
+              const idx = (((view.sortRotation || 0) % names.length) + names.length) % names.length;
+              const rotated = names.slice(idx).concat(names.slice(0, idx));
+              const rank = new Map(rotated.map((n, i) => [n, i]));
+              topName = rotated[0];
+              rows = [...rows].sort((a, b) => {
+                const ra = rank.has(String(a[sortField])) ? rank.get(String(a[sortField])) : Infinity;
+                const rb = rank.has(String(b[sortField])) ? rank.get(String(b[sortField])) : Infinity;
+                return ra - rb;
+              });
+            }
+          }
+        }
+        let suffix = '';
+        if (sortField) {
+          if (dateFields.includes(sortField)) {
+            suffix = sortDir === 'asc' ? ' \u25B2' : ' \u25BC';
+          } else {
+            suffix = (view.sortRotation || 0) % 2 === 0 ? ' \u25BC' : ' \u25B2';
+          }
+        }
+        updateSortIndicators(isOv, sortField, suffix);
+        const countEl = document.getElementById(isEmp ? 'empTicketCount' : isOv ? 'ovTicketCount' : 'ticketCount');
+        const bodyEl = document.getElementById(isEmp ? 'empTicketRows' : isOv ? 'ovTicketRows' : 'ticketRows');
+        const label = view.filter === 'all'
+          ? ''
+          : view.filter === 'engineer'
+          ? ` (engineer: ${view.engineerFilter})`
+          : ` (${view.filter})`;
+        countEl.textContent = `${rows.length} tickets${label}`;
+
+        const html = rows.map((t) => {
+          const sp = isCsat ? scorePill(t.csatScore) : '';
+          if (isOv) {
+            return `<tr>
+              <td><a href="${ticketLink(t.id)}" target="_blank" rel="noopener">#${t.id}</a></td>
+              <td>${esc(t.customer)}</td>
+              <td>${sp}${esc(t.subject)}</td>
+              <td><span class="pill st-${t.status}">${t.status}</span></td>
+              <td><span class="pill pr-${t.priority}">${t.priority}</span></td>
+              <td>${esc(t.location || '-')}</td>
+              <td>${esc(t.engineer || '-')}</td>
+              <td>${esc(t.srEngineer || '-')}</td>
+              <td>${fmtDate(t.created_at)}</td>
+              <td>${fmtDate(t.updated_at)}</td>
+            </tr>`;
+          }
+          return `<tr>
+            <td><a href="${ticketLink(t.id)}" target="_blank" rel="noopener">#${t.id}</a></td>
+            <td>${sp}${esc(t.subject)}</td>
+            <td><span class="pill st-${t.status}">${t.status}</span></td>
+            <td><span class="pill pr-${t.priority}">${t.priority}</span></td>
+            <td>${esc(t.location || '-')}</td>
+            <td>${esc(t.srEngineer || '-')}</td>
+            <td>${fmtDate(t.created_at)}</td>
+            <td>${fmtDate(t.updated_at)}</td>
+          </tr>`;
+        }).join('');
+        const cols = isOv ? 10 : 8;
+        const EMPTY = {
+          csat: 'No CSAT ratings in this period.',
+          updated: 'No tickets updated today.',
+          pending_all: 'No outstanding pending tickets.',
+          hold_all: 'No outstanding on-hold tickets.',
+          aged_pending: 'No pending tickets older than 3 days.',
+          aged_hold: 'No on-hold tickets older than 3 days.',
+          aged_open: 'No open tickets older than 3 days.',
+        };
+        const emptyMsg = EMPTY[view.filter] || 'No matching tickets.';
+        bodyEl.innerHTML = html || `<tr><td colspan="${cols}" style="color:var(--muted)">${emptyMsg}</td></tr>`;
+      }
+
+      function setFilter(filter) {
+        view.filter = filter;
+        [...document.getElementById('kpis').querySelectorAll('.kpi-clickable')].forEach((el) =>
+          el.classList.toggle('kpi-active', el.dataset.filter === filter)
+        );
+        renderTicketTable();
+      }
+
+      // Filters the ticket table to a single engineer's tickets.
+      function setEngineerFilter(name) {
+        view.engineerFilter = name;
+        view.filter = 'engineer';
+        [...document.getElementById('kpis').querySelectorAll('.kpi-clickable')].forEach((el) =>
+          el.classList.remove('kpi-active')
+        );
+        renderTicketTable();
+        document.getElementById('ovTicketRows').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      // Filters the employee-KPI ticket table to a single employee's tickets
+      // (matches either the assigned engineer or the senior engineer).
+      function setEmployeeFilter(name) {
+        view.engineerFilter = name;
+        view.filter = 'engineer';
+        renderTicketTable();
+        document.getElementById('empTicketRows').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      function drawChart(id, type, dataMap, colorMap, opts = {}) {
+        const labels = Object.keys(dataMap);
+        const values = labels.map((l) => dataMap[l]);
+        const colors = labels.map((l, i) => (colorMap && colorMap[l]) || PALETTE[i % PALETTE.length]);
+        if (charts[id]) charts[id].destroy();
+        if (!labels.length) {
+          const ctx = document.getElementById(id).getContext('2d');
+          ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+          return;
+        }
+        const isPie = type === 'doughnut';
+        charts[id] = new Chart(document.getElementById(id).getContext('2d'), {
+          type,
+          data: { labels, datasets: [{ data: values, backgroundColor: colors, borderRadius: isPie ? 0 : 6, borderWidth: 0 }] },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            indexAxis: opts.horizontal ? 'y' : 'x',
+            onClick: opts.onClick
+              ? (evt, els) => {
+                  if (els && els.length) opts.onClick(labels[els[0].index]);
+                }
+              : undefined,
+            plugins: { legend: { display: isPie, position: 'right' } },
+            scales: isPie ? {} : {
+              x: { beginAtZero: true, ticks: { precision: 0 } },
+              y: { beginAtZero: true, ticks: { precision: 0 } },
+            },
+          },
+        });
+      }
+
+      // ---- Single customer ----
+      function renderCustomer(data) {
+        const m = data.metrics;
+        const resolveRate = m.total ? Math.round((m.resolved / m.total) * 100) : 0;
+        document.getElementById('kpis').innerHTML = [
+          kpiCard('Total Tickets', m.total, 'created in range', '', '', 'all'),
+          kpiCard('Open', m.open, 'new + open', '', 'accent-open', 'open'),
+          kpiCard('Pending', m.pending, 'awaiting action', '', 'accent-pending', 'pending'),
+          kpiCard('On Hold', m.hold, 'paused', '', '', 'hold'),
+          kpiCard('Resolved', m.resolved, `${resolveRate}% of total`, '', 'accent-resolved', 'resolved'),
+          kpiCard('CSAT', fmtPct(m.csat.csatPct), `${m.csat.ratedTotal} ratings`, csatClass(m.csat.csatPct), '', 'csat'),
+        ].join('');
+        drawChart('statusChart', 'doughnut', m.byStatus, STATUS_COLORS);
+        drawChart('priorityChart', 'bar', m.byPriority, PRIORITY_COLORS);
+
+        view = { mode: 'customer', details: m.details, rated: m.rated || [], subdomain: data.subdomain, total: m.total, sampled: false, filter: 'all', sortField: null, sortDir: null, sortRotation: 0 };
+        setFilter('all');
+      }
+
+      // ---- All customers overview ----
+      function renderOverview(data) {
+        const m = data.metrics;
+        const resolveRate = m.total ? Math.round((m.resolved / m.total) * 100) : 0;
+        const isToday = selectedRange.overview === 'today';
+        const cards = [
+          kpiCard('Tickets Came In', m.total, 'all customers', '', '', 'all'),
+          kpiCard('Active Customers', m.activeCustomers, 'with tickets'),
+          kpiCard('Open', m.open, 'new + open', '', 'accent-open', 'open'),
+          kpiCard('Pending', m.pending, 'awaiting action', '', 'accent-pending', 'pending'),
+          kpiCard('On Hold', m.hold, 'paused', '', '', 'hold'),
+          kpiCard('Resolved', m.resolved, `${resolveRate}% of total`, '', 'accent-resolved', 'resolved'),
+          kpiCard('CSAT', fmtPct(m.csat.csatPct), `${m.csat.ratedTotal} ratings`, csatClass(m.csat.csatPct), '', 'csat'),
+        ];
+        if (isToday) {
+          cards.unshift(kpiCard('Total Tickets Handled', m.updatedCount || 0, 'updated today', '', 'accent-open', 'updated'));
+          cards.push(kpiCard('All Outstanding Pending', m.pendingCount || 0, 'all-time pending', '', 'accent-pending', 'pending_all'));
+          cards.push(kpiCard('All Outstanding On Hold', m.holdCount || 0, 'all-time on hold', '', 'accent-urgent', 'hold_all'));
+          cards.push(kpiCard('Pending > 3 Days', m.agedPendingCount || 0, 'aged &amp; still pending', m.agedPendingCount > 0 ? 'bad' : '', 'accent-pending', 'aged_pending'));
+          cards.push(kpiCard('On Hold > 3 Days', m.agedHoldCount || 0, 'aged &amp; still on hold', m.agedHoldCount > 0 ? 'bad' : '', 'accent-urgent', 'aged_hold'));
+          cards.push(kpiCard('Open > 3 Days', m.agedOpenCount || 0, 'aged &amp; still open', m.agedOpenCount > 0 ? 'bad' : '', 'accent-open', 'aged_open'));
+        }
+        document.getElementById('kpis').innerHTML = cards.join('');
+        drawChart('ovStatusChart', 'doughnut', m.byStatus, STATUS_COLORS);
+        drawChart('ovPriorityChart', 'bar', m.byPriority, PRIORITY_COLORS);
+
+        view = { mode: 'overview', details: m.details, rated: m.rated || [], updated: m.updatedDetails || [], pendingAll: m.pendingDetails || [], holdAll: m.holdDetails || [], agedPending: m.agedPendingDetails || [], agedHold: m.agedHoldDetails || [], agedOpen: m.agedOpenDetails || [], subdomain: data.subdomain, total: m.total, sampled: m.sampled, filter: 'all', sortField: null, sortDir: null, sortRotation: 0 };
+        setFilter('all');
+        document.getElementById('ovNote').textContent = m.sampled
+          ? `Showing a sample of ${m.details.length} of ${m.total} tickets in this period (status/priority totals above are exact).`
+          : `Showing all ${m.total} tickets in this period.`;
+      }
+
+      // ---- Employee KPI (engineers + senior engineers, all customers) ----
+      function renderEmployee(data) {
+        const m = data.metrics;
+        const sorted = Object.entries(m.byEngineer || {}).sort((a, b) => b[1] - a[1]);
+        const engMap = {};
+        sorted.forEach(([k, v]) => { engMap[k] = v; });
+        const handled = sorted.reduce((sum, [, v]) => sum + v, 0);
+        document.getElementById('empKpis').innerHTML = [
+          kpiCard('Employees', sorted.length, 'with assigned tickets'),
+          kpiCard('Tickets Handled', handled, 'engineer + sr engineer'),
+        ].join('');
+
+        drawChart('empChart', 'bar', engMap, null, {
+          horizontal: true,
+          onClick: (name) => setEmployeeFilter(name),
+        });
+
+        view = { mode: 'employee', details: m.details, rated: m.rated || [], subdomain: data.subdomain, total: m.total, sampled: m.sampled, filter: 'all', engineerFilter: null, sortField: null, sortDir: null, sortRotation: 0 };
+        renderTicketTable();
+        document.getElementById('empNote').textContent = m.sampled
+          ? `Based on a sample of ${m.details.length} of ${m.total} tickets in this period.`
+          : `Based on all ${m.total} tickets in this period.`;
+      }
+
+      function startCountdown() {
+        clearInterval(countdownTimer);
+        nextRefreshAt = Date.now() + REFRESH_MS;
+        countdownTimer = setInterval(() => {
+          const s = Math.max(0, Math.round((nextRefreshAt - Date.now()) / 1000));
+          nextRefreshEl.textContent = `Next refresh in ${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+        }, 1000);
+      }
+      function scheduleRefresh() {
+        clearTimeout(refreshTimer);
+        refreshTimer = setTimeout(() => refreshCurrent(true), REFRESH_MS);
+        startCountdown();
+      }
+
+      // Reloads whichever tab is currently active.
+      function refreshCurrent(isAuto = false) {
+        if (currentTab === 'maintenance') return;
+        return currentTab === 'employee' ? loadEmployee(isAuto) : loadData(isAuto);
+      }
+
+      // Loads the all-customers employee KPI data for the selected time range.
+      async function loadEmployee(isAuto = false) {
+        const range = selectedRange.employee;
+        const body = { range };
+        if (range === 'custom') {
+          if (!customRangeVal.start || !customRangeVal.end) {
+            if (!isAuto) setStatus('Pick a start and end date, then press Apply.', '');
+            return;
+          }
+          body.start = customRangeVal.start;
+          body.end = customRangeVal.end;
+        }
+        const seq = ++loadSeq;
+        if (!isAuto) setStatus('<span class="spinner"></span>Loading employee KPIs…');
+        try {
+          const res = await fetch('/api/overview', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Failed to load employee KPIs');
+
+          if (seq !== loadSeq) return; // tab changed while loading — discard
+          emptyEl.classList.add('hidden');
+          dashEl.classList.add('hidden');
+          employeeSection.classList.remove('hidden');
+          downloadBtn.disabled = true;
+          downloadBtn.title = 'Reports are generated per customer on the Support Dashboard tab';
+
+          renderEmployee(data);
+          lastUpdatedEl.innerHTML = `Updated <strong>${new Date().toLocaleTimeString()}</strong> \u00B7 ${esc(data.periodLabel)}`;
+          setStatus('Showing employee KPIs across all customers.', 'ok');
+          scheduleRefresh();
+        } catch (err) {
+          if (seq !== loadSeq) return;
+          setStatus(err.message, 'error');
+        }
+      }
+
+      // Switches between the Support Dashboard and Employee KPI tabs.
+      function switchTab(tab) {
+        if (tab === currentTab) return;
+        currentTab = tab;
+        loadSeq++; // invalidate any in-flight load from the previous tab
+        [...tabsEl.children].forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+        const isEmp = tab === 'employee';
+        const isMaint = tab === 'maintenance';
+        customerField.classList.toggle('hidden', isEmp || isMaint);
+        controlsEl.classList.toggle('hidden', isMaint);
+        if (isMaint) {
+          clearTimeout(refreshTimer);
+          clearInterval(countdownTimer);
+          nextRefreshEl.textContent = '';
+          emptyEl.classList.add('hidden');
+          dashEl.classList.add('hidden');
+          employeeSection.classList.add('hidden');
+          maintenanceSection.classList.remove('hidden');
+          loadMaintenance();
+          return;
+        }
+        maintenanceSection.classList.add('hidden');
+        renderRanges();
+        if (isEmp) {
+          loadEmployee();
+        } else {
+          employeeSection.classList.add('hidden');
+          if (customerEl.value) {
+            loadData();
+          } else {
+            dashEl.classList.add('hidden');
+            emptyEl.classList.remove('hidden');
+          }
+        }
+      }
+
+      // ---- Maintenance Minutes tab ----
+
+      // Loads the current user, customer list and updates for the active customer.
+      async function loadMaintenance() {
+        const seq = ++loadSeq;
+        try {
+          if (!maintenance.loaded) {
+            const res = await fetch('/api/me');
+            const me = await res.json().catch(() => ({}));
+            if (seq !== loadSeq) return; // switched away while loading — discard
+            maintenance.user = me.user || 'Local User';
+            maintenance.authenticated = Boolean(me.authenticated);
+            maintenance.loaded = true;
+            if (maintenance.authenticated) {
+              mtUserEl.textContent = maintenance.user;
+            } else {
+              // No SSO (local dev): let the user type their name.
+              const input = document.createElement('input');
+              input.type = 'text';
+              input.id = 'mtUserInput';
+              input.value = maintenance.user === 'Local User' ? '' : maintenance.user;
+              input.placeholder = 'Your name';
+              input.style.width = '160px';
+              mtUserEl.replaceWith(input);
+            }
+          }
+          if (!mtDateEl.value) mtDateEl.value = new Date().toISOString().slice(0, 10);
+          await loadMaintenanceCustomers();
+          if (seq !== loadSeq) return;
+          await loadUpdates();
+          if (seq !== loadSeq) return;
+          setStatus('Maintenance meeting minutes.', 'ok');
+        } catch (err) {
+          if (seq !== loadSeq) return;
+          setStatus(err.message, 'error');
+        }
+      }
+
+      async function loadMaintenanceCustomers() {
+        const res = await fetch('/api/maintenance/customers');
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to load customers');
+        const prev = mtCustomerEl.value;
+        if (!data.customers.length) {
+          mtCustomerEl.innerHTML = '<option value="">No customers yet — add one first</option>';
+          return;
+        }
+        mtCustomerEl.innerHTML = data.customers
+          .map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`)
+          .join('');
+        if (prev && data.customers.some((c) => c.id === prev)) mtCustomerEl.value = prev;
+      }
+
+      async function loadUpdates() {
+        const customerId = mtCustomerEl.value;
+        if (!customerId) {
+          mtUpdateRowsEl.innerHTML = '';
+          mtUpdateCountEl.textContent = '0 updates';
+          return;
+        }
+        const res = await fetch('/api/maintenance/updates?customerId=' + encodeURIComponent(customerId));
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to load updates');
+        renderUpdates(data.updates);
+      }
+
+      function renderUpdates(updates) {
+        mtUpdates = updates;
+        mtUpdateCountEl.textContent = `${updates.length} update${updates.length === 1 ? '' : 's'}`;
+        if (!updates.length) {
+          mtUpdateRowsEl.innerHTML =
+            '<tr><td colspan="6" style="color:var(--muted);padding:18px 10px">No updates logged yet.</td></tr>';
+          return;
+        }
+        mtUpdateRowsEl.innerHTML = updates
+          .map(
+            (u) =>
+              `<tr data-id="${esc(u.id)}"><td>${esc(u.customerName || '-')}</td><td>${esc(u.date)}</td>` +
+              `<td class="wrap">${esc(u.text)}</td>` +
+              `<td>${esc(u.user)}</td><td>${fmtDate(u.updatedAt || u.createdAt)}</td>` +
+              `<td style="white-space:nowrap"><button class="row-btn" data-act="edit">Edit</button>` +
+              `<button class="row-btn danger" data-act="delete">Delete</button></td></tr>`
+          )
+          .join('');
+      }
+
+      // Turns a row into an inline editor for its date and update text.
+      function startEditUpdate(id) {
+        const u = mtUpdates.find((x) => x.id === id);
+        const tr = mtUpdateRowsEl.querySelector(`tr[data-id="${CSS.escape(id)}"]`);
+        if (!u || !tr) return;
+        tr.classList.add('edit-row');
+        tr.innerHTML =
+          `<td>${esc(u.customerName || '-')}</td>` +
+          `<td><input type="date" class="edit-date" style="width:100%"></td>` +
+          `<td><textarea class="edit-text"></textarea></td>` +
+          `<td>${esc(u.user)}</td><td></td>` +
+          `<td style="white-space:nowrap"><button class="row-btn" data-act="save">Save</button>` +
+          `<button class="row-btn" data-act="cancel">Cancel</button></td>`;
+        tr.querySelector('.edit-date').value = u.date || '';
+        const ta = tr.querySelector('.edit-text');
+        ta.value = u.text || '';
+        ta.focus();
+      }
+
+      async function saveEditUpdate(id, tr) {
+        const date = tr.querySelector('.edit-date')?.value;
+        const text = (tr.querySelector('.edit-text')?.value || '').trim();
+        mtUpdateMsgEl.className = 'status mt-msg';
+        if (!text) { mtUpdateMsgEl.textContent = 'Update text is required.'; mtUpdateMsgEl.classList.add('error'); return; }
+        try {
+          const res = await fetch('/api/maintenance/updates/' + encodeURIComponent(id), {
+            method: 'PUT', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ date, text, user: currentUserName() }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Failed to save changes');
+          mtUpdateMsgEl.textContent = 'Changes saved.';
+          mtUpdateMsgEl.classList.add('ok');
+          await loadUpdates();
+        } catch (err) {
+          mtUpdateMsgEl.textContent = err.message;
+          mtUpdateMsgEl.classList.add('error');
+        }
+      }
+
+      async function deleteUpdate(id) {
+        if (!confirm('Delete this log entry? This cannot be undone.')) return;
+        mtUpdateMsgEl.className = 'status mt-msg';
+        try {
+          const res = await fetch('/api/maintenance/updates/' + encodeURIComponent(id), { method: 'DELETE' });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || 'Failed to delete');
+          mtUpdateMsgEl.textContent = 'Log deleted.';
+          mtUpdateMsgEl.classList.add('ok');
+          await loadUpdates();
+        } catch (err) {
+          mtUpdateMsgEl.textContent = err.message;
+          mtUpdateMsgEl.classList.add('error');
+        }
+      }
+
+      function currentUserName() {
+        const input = document.getElementById('mtUserInput');
+        if (input) return input.value.trim();
+        return (maintenance.user || '').trim();
+      }
+
+      async function submitCustomer() {
+        const name = newCustomerNameEl.value.trim();
+        mtCustomerMsgEl.className = 'status mt-msg';
+        if (!name) { mtCustomerMsgEl.textContent = 'Enter a customer name.'; mtCustomerMsgEl.classList.add('error'); return; }
+        try {
+          const res = await fetch('/api/maintenance/customers', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Failed to add customer');
+          newCustomerNameEl.value = '';
+          mtCustomerMsgEl.textContent = `Added "${data.customer.name}".`;
+          mtCustomerMsgEl.classList.add('ok');
+          await loadMaintenanceCustomers();
+          mtCustomerEl.value = data.customer.id;
+          await loadUpdates();
+        } catch (err) {
+          mtCustomerMsgEl.textContent = err.message;
+          mtCustomerMsgEl.classList.add('error');
+        }
+      }
+
+      async function submitUpdate() {
+        const customerId = mtCustomerEl.value;
+        const text = mtTextEl.value.trim();
+        const user = currentUserName();
+        mtUpdateMsgEl.className = 'status mt-msg';
+        if (!customerId) { mtUpdateMsgEl.textContent = 'Add and select a customer first.'; mtUpdateMsgEl.classList.add('error'); return; }
+        if (!text) { mtUpdateMsgEl.textContent = 'Enter the update.'; mtUpdateMsgEl.classList.add('error'); mtTextEl.focus(); return; }
+        if (!user) {
+          mtUpdateMsgEl.textContent = 'Enter your name in “Logging as”.';
+          mtUpdateMsgEl.classList.add('error');
+          const input = document.getElementById('mtUserInput');
+          if (input) input.focus();
+          return;
+        }
+        try {
+          const res = await fetch('/api/maintenance/updates', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ customerId, date: mtDateEl.value, text, user }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Failed to save update');
+          mtTextEl.value = '';
+          mtUpdateMsgEl.textContent = 'Update saved.';
+          mtUpdateMsgEl.classList.add('ok');
+          await loadUpdates();
+        } catch (err) {
+          mtUpdateMsgEl.textContent = err.message;
+          mtUpdateMsgEl.classList.add('error');
+        }
+      }
+
+      async function loadData(isAuto = false) {
+        if (!customerEl.value) { if (!isAuto) setStatus('Please choose a view.', 'error'); return; }
+        const overview = isOverview();
+        const range = selectedRange[mode()];
+        const seq = ++loadSeq;
+        if (!isAuto) setStatus('<span class="spinner"></span>Loading live data…');
+        try {
+          let data;
+          if (overview) {
+            const res = await fetch('/api/overview', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ range }),
+            });
+            data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Failed to load overview');
+          } else {
+            const organizationName = customerEl.options[customerEl.selectedIndex]?.text || '';
+            const res = await fetch('/api/dashboard', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ organizationId: customerEl.value, organizationName, range }),
+            });
+            data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Failed to load data');
+          }
+
+          if (seq !== loadSeq) return; // tab/view changed while loading — discard
+          emptyEl.classList.add('hidden');
+          dashEl.classList.remove('hidden');
+          customerView.classList.toggle('hidden', overview);
+          overviewView.classList.toggle('hidden', !overview);
+          downloadBtn.disabled = overview;
+          downloadBtn.title = overview ? 'Select a specific customer to generate a report' : '';
+
+          if (overview) renderOverview(data);
+          else renderCustomer(data);
+
+          lastUpdatedEl.innerHTML = `Updated <strong>${new Date().toLocaleTimeString()}</strong> \u00B7 ${esc(data.periodLabel)}`;
+          setStatus(overview ? 'Showing all customers.' : `Showing ${esc(data.customerName)}.`, 'ok');
+          scheduleRefresh();
+        } catch (err) {
+          if (seq !== loadSeq) return;
+          setStatus(err.message, 'error');
+        }
+      }
+
+      async function downloadReport() {
+        if (isOverview() || !customerEl.value) return;
+        const organizationName = customerEl.options[customerEl.selectedIndex]?.text || '';
+        downloadBtn.disabled = true;
+        setStatus('<span class="spinner"></span>Generating AI Word report…');
+        try {
+          const res = await fetch('/api/report', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ organizationId: customerEl.value, organizationName, range: selectedRange.customer }),
+          });
+          if (!res.ok) { const err = await res.json().catch(() => ({})); throw new Error(err.error || 'Report generation failed'); }
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          const safe = organizationName.replace(/[^a-z0-9]+/gi, '_');
+          a.href = url; a.download = `${safe}_${selectedRange.customer}_report.docx`;
+          document.body.appendChild(a); a.click(); a.remove();
+          URL.revokeObjectURL(url);
+          setStatus('Report downloaded.', 'ok');
+        } catch (err) {
+          setStatus(err.message, 'error');
+        } finally {
+          downloadBtn.disabled = false;
+        }
+      }
+
+      rangesEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('.range-btn');
+        if (!btn) return;
+        selectedRange[rangeKey()] = btn.dataset.range;
+        [...rangesEl.children].forEach((b) => b.classList.toggle('active', b === btn));
+        updateCustomRangeVisibility();
+        if (btn.dataset.range === 'custom') {
+          // Wait for the user to pick dates and press Apply (unless already chosen).
+          if (customRangeVal.start && customRangeVal.end) loadEmployee();
+          return;
+        }
+        if (currentTab === 'employee') loadEmployee();
+        else if (customerEl.value) loadData();
+      });
+      applyCustomBtn.addEventListener('click', () => {
+        const start = customStartEl.value;
+        const end = customEndEl.value;
+        if (!start || !end) { setStatus('Please pick both a start and end date.', 'error'); return; }
+        if (start > end) { setStatus('Start date must be on or before the end date.', 'error'); return; }
+        customRangeVal.start = start;
+        customRangeVal.end = end;
+        selectedRange.employee = 'custom';
+        loadEmployee();
+      });
+      tabsEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('.tab-btn');
+        if (btn) switchTab(btn.dataset.tab);
+      });
+      addCustomerForm.addEventListener('submit', (e) => { e.preventDefault(); submitCustomer(); });
+      addUpdateForm.addEventListener('submit', (e) => { e.preventDefault(); submitUpdate(); });
+      mtCustomerEl.addEventListener('change', () => loadUpdates());
+      mtUpdateRowsEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-act]');
+        if (!btn) return;
+        const tr = btn.closest('tr[data-id]');
+        const id = tr?.dataset.id;
+        if (!id) return;
+        const act = btn.dataset.act;
+        if (act === 'edit') startEditUpdate(id);
+        else if (act === 'delete') deleteUpdate(id);
+        else if (act === 'save') saveEditUpdate(id, tr);
+        else if (act === 'cancel') loadUpdates();
+      });
+      customerEl.addEventListener('change', () => {
+        renderRanges();
+        if (customerEl.value) loadData();
+      });
+      refreshBtn.addEventListener('click', () => refreshCurrent());
+      downloadBtn.addEventListener('click', downloadReport);
+      document.getElementById('kpis').addEventListener('click', (e) => {
+        const card = e.target.closest('.kpi-clickable');
+        if (card) setFilter(card.dataset.filter);
+      });
+      document.addEventListener('click', (e) => {
+        const th = e.target.closest('th.sortable');
+        if (!th) return;
+        const field = th.dataset.sort;
+        const dateFields = ['created_at', 'updated_at'];
+        if (view.sortField === field) {
+          if (dateFields.includes(field)) view.sortDir = view.sortDir === 'asc' ? 'desc' : 'asc';
+          else view.sortRotation = (view.sortRotation || 0) + 1;
+        } else {
+          view.sortField = field;
+          view.sortDir = 'desc';
+          view.sortRotation = 0;
+        }
+        renderTicketTable();
+      });
+
+      renderRanges();
+      loadCustomers();
+    </script>
+  </body>
+</html>
