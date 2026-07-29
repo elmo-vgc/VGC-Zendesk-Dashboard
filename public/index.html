@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>CSP Support Dashboard</title>
+    <title>VGC Internal Management</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
     <style>
       :root {
@@ -19,10 +19,22 @@
       header p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
       .refresh-meta { font-size: 12px; color: var(--muted); text-align: right; }
       .refresh-meta strong { color: var(--text); }
-      .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-top: 16px; }
-      .field { display: flex; flex-direction: column; gap: 4px; }
-      .field label { font-size: 12px; font-weight: 600; color: var(--muted); }
-      select { padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #fff; min-width: 260px; }
+      .titlebar-right { display: flex; align-items: flex-start; gap: 16px; }
+      .intranet-dropdown { position: relative; }
+      .intranet-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border: 1px solid var(--brand); border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; background: #fff; color: var(--brand); }
+      .intranet-toggle:hover { background: #eff6ff; }
+      .intranet-toggle .caret { font-size: 10px; transition: transform .15s; }
+      .intranet-dropdown.open .intranet-toggle .caret { transform: rotate(180deg); }
+      .intranet-menu { position: absolute; top: calc(100% + 6px); right: 0; min-width: 220px; background: #fff; border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); padding: 6px; display: none; z-index: 20; }
+      .intranet-dropdown.open .intranet-menu { display: block; }
+      .intranet-menu a { display: block; padding: 9px 12px; border-radius: 7px; font-size: 14px; font-weight: 600; color: var(--text); text-decoration: none; }
+      .intranet-menu a:hover { background: var(--bg); color: var(--brand); }
+      .controls { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; margin-top: 14px; padding: 12px 16px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; }
+      .field { display: flex; flex-direction: column; gap: 5px; }
+      .field label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+      select { padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #fff; min-width: 260px; color: var(--text); }
+      select:hover, input[type="date"]:hover { border-color: #cbd5e1; }
+      select:focus, input[type="date"]:focus, input[type="text"]:focus, textarea:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }
       input[type="date"] { padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #fff; color: var(--text); }
       input[type="text"], textarea { padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #fff; color: var(--text); font-family: inherit; width: 100%; }
       textarea { resize: vertical; min-height: 84px; }
@@ -41,18 +53,32 @@
       .mt-msg { min-height: 16px; }
       td.wrap { white-space: pre-wrap; max-width: 620px; }
       .ranges { display: flex; gap: 6px; flex-wrap: wrap; }
-      .range-btn { padding: 8px 14px; border: 1px solid var(--border); background: #fff; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; }
+      .range-btn { padding: 8px 14px; border: 1px solid var(--border); background: #fff; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; transition: border-color .12s, color .12s; }
+      .range-btn:hover { border-color: var(--brand); color: var(--brand); }
       .range-btn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
       .tabs { display: flex; gap: 4px; margin-top: 16px; border-bottom: 1px solid var(--border); }
       .tab-btn { padding: 10px 18px; border: none; background: none; font-size: 14px; font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
       .tab-btn:hover { color: var(--text); }
       .tab-btn.active { color: var(--brand); border-bottom-color: var(--brand); }
+      .subtabs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+      .subtab-btn { padding: 7px 14px; border: 1px solid transparent; background: none; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; }
+      .subtab-btn:hover { color: var(--text); background: var(--bg); }
+      .subtab-btn.active { background: #eef2ff; color: var(--brand-dark); border-color: #c7d2fe; }
+      .checks-guide { display: grid; gap: 16px; }
+      .checks-guide .panel h3 { margin: 0 0 4px; }
+      .checks-guide .step-desc { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+      .checks-guide ul { margin: 0; padding-left: 20px; }
+      .checks-guide li { margin: 6px 0; line-height: 1.5; }
+      .checks-guide .sub { font-weight: 600; margin: 12px 0 4px; }
+      .checks-guide a { color: var(--brand); font-weight: 600; }
+      .checks-guide .hint { color: var(--muted); font-size: 12px; }
       button.action { padding: 9px 16px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
       button.primary { background: var(--brand); color: #fff; }
       button.primary:hover { background: var(--brand-dark); }
       button.secondary { background: #fff; color: var(--brand); border: 1px solid var(--brand); }
       button:disabled { opacity: 0.5; cursor: not-allowed; }
-      main { padding: 24px 28px; max-width: 1280px; margin: 0 auto; }
+      main { padding: 24px 28px; }
+      @media (max-width: 800px) { .subtabs { gap: 4px; } }
       .status { font-size: 14px; margin: 8px 0 0; min-height: 18px; }
       .status.error { color: var(--bad); }
       .status.ok { color: var(--good); }
@@ -73,6 +99,28 @@
       .kpi-clickable { cursor: pointer; transition: box-shadow .12s, transform .12s; }
       .kpi-clickable:hover { box-shadow: 0 2px 10px rgba(37,99,235,0.18); transform: translateY(-1px); }
       .kpi-active { outline: 2px solid var(--brand); outline-offset: -1px; }
+      .kpi-group { margin-bottom: 20px; }
+      .kpi-group:last-child { margin-bottom: 0; }
+      .kpis:has(.kpi-group) { display: block; }
+      .kpi-group-title { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+      .kpi-group-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+      /* Maintenance Minutes: customers sidebar + modals */
+      .mt-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px; align-items: start; }
+      @media (max-width: 800px) { .mt-layout { grid-template-columns: 1fr; } }
+      .mt-cust-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 11px; border-radius: 8px; cursor: pointer; font-size: 13.5px; }
+      .mt-cust-item:hover { background: var(--bg); }
+      .mt-cust-item.active { background: var(--brand); color: #fff; }
+      .mt-cust-item.active .row-btn { color: #dbeafe; }
+      .mt-cust-item.archived { cursor: default; }
+      .mt-cust-item.archived span { color: var(--muted); }
+      .mt-arch-head { margin: 12px 0 2px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+      .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 100; }
+      .modal { background: #fff; border-radius: 14px; padding: 22px; width: 100%; max-width: 460px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25); }
+      .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+      .modal-head h3 { margin: 0; }
+      .modal-close { border: none; background: none; font-size: 24px; line-height: 1; color: var(--muted); cursor: pointer; padding: 0 4px; }
+      .modal-close:hover { color: var(--text); }
+      .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }
       .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
       @media (max-width: 800px) { .grid2 { grid-template-columns: 1fr; } .kpi .value { font-size: 26px; } }
       .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 24px; }
@@ -101,26 +149,94 @@
       @keyframes spin { to { transform: rotate(360deg); } }
       .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--good); margin-right: 5px; animation: pulse 1.6s infinite; }
       @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+      /* ---- Monthly Assignments tab ---- */
+      .asn-layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 16px; align-items: start; }
+      /* min-width:0 lets the flexible column shrink below the table's intrinsic
+         width so the wrap scrolls instead of blowing out the page layout. */
+      .asn-layout > * { min-width: 0; }
+      @media (max-width: 900px) { .asn-layout { grid-template-columns: 1fr; } }
+      .asn-cats { display: flex; flex-direction: column; gap: 6px; }
+      .asn-cat-btn { text-align: left; padding: 10px 12px; border: 1px solid var(--border); background: #fff; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; }
+      .asn-cat-btn:hover { color: var(--text); }
+      .asn-cat-btn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+      .asn-cat-btn .count { float: right; font-weight: 400; opacity: 0.75; }
+      .asn-cat-del { float: right; margin-left: 8px; padding: 0 5px; border-radius: 4px; font-weight: 700; opacity: 0.55; cursor: pointer; }
+      .asn-cat-del:hover { opacity: 1; background: rgba(220, 38, 38, 0.14); color: var(--bad); }
+      .mt-cust-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 2px; border-bottom: 1px solid var(--border); font-size: 13px; }
+      .mt-cust-row:last-child { border-bottom: none; }
+      .mt-cust-row.archived span { color: var(--muted); }
+      #mtUpdateRows tr:nth-child(even) td { background: #f4f7fb; }
+      #mtUpdateRows tr.edit-row td { background: #f8fafc; }
+      .asn-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+      .asn-year { display: flex; align-items: center; gap: 8px; }
+      .asn-year strong { font-size: 16px; min-width: 48px; text-align: center; }
+      .asn-year button { padding: 6px 11px; border: 1px solid var(--border); background: #fff; border-radius: 8px; font-size: 14px; font-weight: 700; color: var(--muted); cursor: pointer; }
+      .asn-year button:hover { color: var(--brand); border-color: var(--brand); }
+      .asn-grid-wrap { overflow: auto; max-height: 72vh; border: 1px solid var(--border); border-radius: 8px; }
+      table.asn-grid { border-collapse: separate; border-spacing: 0; width: max-content; font-size: 12.5px; }
+      .asn-grid th, .asn-grid td { border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); padding: 7px 9px; background: #fff; vertical-align: top; }
+      .asn-grid tbody tr:nth-child(even) td { background: #f4f7fb; }
+      .asn-grid thead th { position: sticky; z-index: 3; background: #f8fafc; color: var(--muted); font-size: 10.5px; white-space: nowrap; vertical-align: middle; }
+      .asn-grid thead tr:first-child th { top: 0; height: 32px; }
+      .asn-grid thead tr:last-child th { top: 32px; height: 32px; box-shadow: 0 1px 0 var(--border); }
+      .asn-grid thead th.mon { text-align: center; }
+      .asn-grid td.sticky-1, .asn-grid th.sticky-1 { position: sticky; left: 0; z-index: 2; width: 40px; min-width: 40px; max-width: 40px; }
+      .asn-grid td.sticky-2, .asn-grid th.sticky-2 { position: sticky; left: 40px; z-index: 2; box-shadow: 2px 0 0 var(--border); }
+      .asn-grid thead th.sticky-1, .asn-grid thead th.sticky-2 { z-index: 4; }
+      .asn-grid td.wrap-sm { white-space: pre-wrap; min-width: 190px; max-width: 260px; }
+      .asn-grid td.donecell { white-space: pre-wrap; min-width: 130px; max-width: 160px; cursor: pointer; }
+      .asn-grid td.donecell:hover { background: #eff6ff; }
+      .asn-grid td.donecell textarea { min-height: 56px; min-width: 130px; font-size: 12px; padding: 5px 7px; }
+      .asn-grid select.asn-status { width: 100%; min-width: 96px; padding: 5px 7px; border-radius: 7px; font-size: 12px; font-weight: 700; border: 1px solid var(--border); cursor: pointer; }
+      select.asn-status.as-yes { background: #dcfce7; color: #15803d; border-color: #bbf7d0; }
+      select.asn-status.as-no { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
+      select.asn-status.as-scheduled { background: #dbeafe; color: #1d4ed8; border-color: #bfdbfe; }
+      select.asn-status.as-on-hold { background: #fef3c7; color: #b45309; border-color: #fde68a; }
+      .asn-grid tr.asn-editing td { background: #f8fafc; }
+      .asn-grid tr.asn-editing input[type="text"], .asn-grid tr.asn-editing textarea { font-size: 12.5px; padding: 6px 8px; }
+      .asn-grid tr.asn-editing textarea { min-height: 64px; }
+      /* ---- Azure Customers checklist tab ---- */
+      select.asn-status.as-na { background: #f1f5f9; color: #475569; border-color: #e2e8f0; }
+      .azc-group-head { margin: 10px 0 2px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+      .azc-group-head:first-child { margin-top: 0; }
+      #azcTable td { vertical-align: middle; }
+      #azcTable select.asn-status { max-width: 130px; }
+      .azc-head { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: flex-end; padding: 12px 14px; margin: 6px 0 14px; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; }
+      .azc-head .field { display: flex; flex-direction: column; gap: 4px; }
+      .azc-head label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+      .azc-head input { padding: 6px 9px; font-size: 13px; border: 1px solid var(--border); border-radius: 7px; background: #fff; }
+      .azc-head input[type="date"] { max-width: 170px; }
+      .azc-head input[type="text"] { min-width: 200px; }
     </style>
   </head>
   <body>
     <header>
       <div class="titlebar">
         <div>
-          <h1>Helpdesk Support Dashboard</h1>
+          <h1>VGC Internal Management</h1>
           <p>Live Zendesk support data. Auto-refreshes every 15 minutes.</p>
         </div>
-        <div class="refresh-meta">
-          <div><span class="live-dot"></span>Auto-refresh: <strong>15 min</strong></div>
-          <div id="lastUpdated">Not loaded yet</div>
-          <div id="nextRefresh"></div>
+        <div class="titlebar-right">
+          <div class="refresh-meta">
+            <div><span class="live-dot"></span>Auto-refresh: <strong>15 min</strong></div>
+            <div id="lastUpdated">Not loaded yet</div>
+            <div id="nextRefresh"></div>
+          </div>
+          <div class="intranet-dropdown" id="intranetDropdown">
+            <button type="button" class="intranet-toggle" id="intranetToggle" aria-haspopup="true" aria-expanded="false">Intranet <span class="caret">▾</span></button>
+            <div class="intranet-menu" role="menu">
+              <a href="https://vgc-project-portal.azurewebsites.net/incentives" target="_blank" rel="noopener" role="menuitem">Projects</a>
+              <a href="https://vgc-hrm.azurewebsites.net/" target="_blank" rel="noopener" role="menuitem">HR</a>
+              <a href="https://vgc-reseller-comparison.azurewebsites.net/" target="_blank" rel="noopener" role="menuitem">Sales</a>
+            </div>
+          </div>
         </div>
       </div>
       <div class="tabs" id="tabs">
-        <button class="tab-btn active" data-tab="dashboard">Support Dashboard</button>
-        <button class="tab-btn" data-tab="employee">Employee KPI</button>
-        <button class="tab-btn" data-tab="maintenance">Maintenance Minutes</button>
+        <button class="tab-btn active" data-group="daily">Daily</button>
+        <button class="tab-btn" data-group="management">Management</button>
       </div>
+      <nav class="subtabs" id="sideNav"></nav>
       <div class="controls">
         <div class="field" id="customerField">
           <label for="customer">View</label>
@@ -140,7 +256,7 @@
           </div>
         </div>
         <button class="action primary" id="refresh">Refresh Now</button>
-        <button class="action secondary" id="download" disabled>Download Word Report (AI)</button>
+        <button class="action secondary" id="download" disabled>Download Word Report</button>
       </div>
       <div class="status" id="status"></div>
     </header>
@@ -206,61 +322,268 @@
         </div>
       </section>
 
-      <!-- Maintenance partner meeting minutes (add customers, log daily updates) -->
+      <!-- Maintenance partner meeting minutes (customers sidebar + per-customer daily updates) -->
       <section id="maintenanceSection" class="hidden">
-        <div class="mt-top">
+        <div class="mt-layout">
+          <div class="panel mt-cust-panel">
+            <div class="table-head">
+              <h3 style="margin:0">Customers</h3>
+              <button class="action primary" id="mtAddCustomerBtn" style="padding:6px 12px">+ Add</button>
+            </div>
+            <div id="mtCustomerList"></div>
+          </div>
           <div class="panel">
-            <h3>Add Customer</h3>
+            <div class="table-head">
+              <h3 style="margin:0" id="mtUpdatesTitle">Daily Updates</h3>
+              <div style="display:flex;align-items:center;gap:14px">
+                <span id="mtUpdateCount" class="refresh-meta"></span>
+                <button class="action primary" id="mtAddLogBtn" style="padding:6px 12px" disabled>+ Add Log</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th style="width:110px">Date</th><th>Update</th><th style="width:160px">Logged By</th><th style="width:120px">Actions</th></tr></thead>
+                <tbody id="mtUpdateRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Add Customer modal -->
+        <div class="modal-overlay hidden" id="mtCustomerModal">
+          <div class="modal">
+            <div class="modal-head"><h3>Add Customer</h3><button type="button" class="modal-close" data-close>&times;</button></div>
             <form class="mt-form" id="addCustomerForm">
               <div class="field">
                 <label for="newCustomerName">Customer name</label>
                 <input type="text" id="newCustomerName" placeholder="e.g. Acme Manufacturing" autocomplete="off" />
               </div>
-              <button class="action primary" type="submit">Add Customer</button>
+              <div class="modal-actions">
+                <button type="button" class="action secondary" data-close>Cancel</button>
+                <button class="action primary" type="submit">Add Customer</button>
+              </div>
               <div class="status mt-msg" id="mtCustomerMsg"></div>
             </form>
           </div>
-          <div class="panel">
-            <h3>Log Daily Update</h3>
+        </div>
+
+        <!-- Add Log modal -->
+        <div class="modal-overlay hidden" id="mtLogModal">
+          <div class="modal">
+            <div class="modal-head"><h3 id="mtLogModalTitle">Log Daily Update</h3><button type="button" class="modal-close" data-close>&times;</button></div>
             <form class="mt-form" id="addUpdateForm">
-              <div class="row">
-                <div class="field" style="flex:1">
-                  <label for="mtCustomer">Customer</label>
-                  <select id="mtCustomer" style="min-width:0;width:100%"><option value="">No customers yet</option></select>
-                </div>
-                <div class="field">
-                  <label for="mtDate">Date</label>
-                  <input type="date" id="mtDate" />
-                </div>
+              <input type="hidden" id="mtCustomer" />
+              <div class="field" style="max-width:200px">
+                <label for="mtDate">Date</label>
+                <input type="date" id="mtDate" />
               </div>
               <div class="field">
                 <label for="mtText">Update <span class="req">*</span></label>
                 <textarea id="mtText" placeholder="What was done for this customer today…"></textarea>
               </div>
-              <div class="row" style="justify-content:space-between">
-                <span class="mt-user">Logging as <span class="req">*</span> <strong id="mtUser">…</strong></span>
+              <div class="mt-user">Logging as <span class="req">*</span> <strong id="mtUser">…</strong></div>
+              <div class="modal-actions">
+                <button type="button" class="action secondary" data-close>Cancel</button>
                 <button class="action primary" type="submit">Save Update</button>
               </div>
               <div class="status mt-msg" id="mtUpdateMsg"></div>
             </form>
           </div>
         </div>
-        <div class="panel">
-          <div class="table-head">
-            <h3 style="margin:0">Daily Updates</h3>
-            <span id="mtUpdateCount" class="refresh-meta"></span>
+      </section>
+
+      <!-- Monthly assignments (task grid with per-month status, mirrors the Excel sheet) -->
+      <section id="assignmentsSection" class="hidden">
+        <div class="asn-layout">
+          <div>
+            <div class="panel" style="padding:12px">
+              <h3 style="margin:0 0 10px">Categories</h3>
+              <div class="asn-cats" id="asnCats"></div>
+              <form id="asnCatForm" style="display:flex;gap:6px;margin-top:10px">
+                <input type="text" id="asnNewCat" placeholder="New category…" autocomplete="off" style="flex:1;min-width:0" />
+                <button class="action primary" type="submit" style="padding:8px 12px">Add</button>
+              </form>
+              <div class="status mt-msg" id="asnCatMsg"></div>
+            </div>
+            <div class="panel" style="padding:12px">
+              <h3 style="margin:0 0 10px">Add Task</h3>
+              <form class="mt-form" id="asnAddForm">
+                <div class="field">
+                  <label for="asnNewTask">Task <span class="req">*</span></label>
+                  <input type="text" id="asnNewTask" autocomplete="off" />
+                </div>
+                <div class="field">
+                  <label for="asnNewDesc">Description</label>
+                  <textarea id="asnNewDesc" style="min-height:56px"></textarea>
+                </div>
+                <div class="field">
+                  <label for="asnNewAssigned">Assigned to</label>
+                  <input type="text" id="asnNewAssigned" autocomplete="off" />
+                </div>
+                <div class="field">
+                  <label for="asnNewFreq">Frequency</label>
+                  <input type="text" id="asnNewFreq" placeholder="e.g. Monthly" autocomplete="off" />
+                </div>
+                <div class="field">
+                  <label for="asnNewRemarks">Remarks</label>
+                  <textarea id="asnNewRemarks" style="min-height:56px"></textarea>
+                </div>
+                <button class="action primary" type="submit">Add to Category</button>
+                <div class="status mt-msg" id="asnAddMsg"></div>
+              </form>
+            </div>
           </div>
+          <div class="panel">
+            <div class="asn-toolbar">
+              <h3 style="margin:0" id="asnTitle">Monthly Assignments</h3>
+              <div class="asn-year">
+                <button id="asnPrevYear" title="Previous year">&lsaquo;</button>
+                <strong id="asnYear"></strong>
+                <button id="asnNextYear" title="Next year">&rsaquo;</button>
+              </div>
+            </div>
+            <div class="status mt-msg" id="asnMsg"></div>
+            <div class="asn-grid-wrap">
+              <table class="asn-grid">
+                <thead id="asnHead"></thead>
+                <tbody id="asnRows"></tbody>
+              </table>
+            </div>
+            <div class="note">Click a status cell to change it; click an “Assigned/Done By” cell to edit names. Changes save automatically.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Daily Checks Documentation (static reference guide for engineer IC) -->
+      <section id="checksSection" class="hidden">
+        <div class="checks-guide">
+          <div class="panel">
+            <h3>1. RMM Monitoring</h3>
+            <p class="step-desc">Check the number of problem devices.</p>
+            <ul>
+              <li><a href="https://wwwasia.system-monitor.com/dashboard/all-devices" target="_blank" rel="noopener">RMM Dashboard &ndash; All Devices</a></li>
+            </ul>
+          </div>
+
+          <div class="panel">
+            <h3>2. Firewall and Device Checks</h3>
+            <p class="sub">2.1 Fortigate</p>
+            <ul>
+              <li><a href="https://login.forticloud.com/" target="_blank" rel="noopener">login.forticloud.com</a> &mdash; login <strong>support@vgctechnology.com</strong> <span class="hint">(verification code sent to Outlook)</span></li>
+            </ul>
+            <p class="sub">2.2 Cisco Meraki</p>
+            <ul>
+              <li><a href="https://n70.dashboard.meraki.com/login/" target="_blank" rel="noopener">Cisco Meraki Dashboard</a> &mdash; login <strong>itsupport@vgctechnology.com</strong></li>
+            </ul>
+            <p class="sub">2.3 Sophos</p>
+            <ul>
+              <li><a href="https://central.sophos.com/" target="_blank" rel="noopener">Sophos Central Login</a></li>
+            </ul>
+            <p class="sub">2.4 Norton (Clinactis)</p>
+            <ul>
+              <li><a href="https://my.norton.com/extspa/dashboard" target="_blank" rel="noopener">Norton Dashboard</a> &mdash; login <strong>clinactis.activation@clinactis.com</strong></li>
+            </ul>
+          </div>
+
+          <div class="panel">
+            <h3>3. CSA Hygiene Scan (Website and Email Domains)</h3>
+            <p class="step-desc">Scan domain <strong>vgctechnology.com</strong>.</p>
+            <ul>
+              <li><a href="https://ihp.csa.gov.sg/" target="_blank" rel="noopener">CSA Internet Hygiene Portal</a></li>
+            </ul>
+          </div>
+
+          <div class="panel">
+            <h3>4. Lighthouse</h3>
+            <p class="step-desc">Check <strong>Risky Users</strong> and <strong>Threat Management</strong>.</p>
+            <ul>
+              <li><a href="https://lighthouse.microsoft.com/#home" target="_blank" rel="noopener">Microsoft Lighthouse</a></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Azure Customers checklist (per-customer technical checks) -->
+      <section id="azureCustSection" class="hidden">
+        <div class="mt-layout">
+          <div class="panel" style="padding:12px">
+            <h3 style="margin:0 0 10px">Azure Customers</h3>
+            <div id="azcCustomerList"></div>
+          </div>
+          <div class="panel">
+            <div class="table-head">
+              <h3 style="margin:0" id="azcTitle">Checklist</h3>
+            </div>
+            <div class="status mt-msg" id="azcMsg"></div>
+            <div class="azc-head hidden" id="azcHead">
+              <div class="field">
+                <label for="azcHeadDate">Date checked</label>
+                <input type="date" id="azcHeadDate" />
+              </div>
+              <div class="field" style="flex:1;min-width:220px">
+                <label for="azcHeadEngineer">Checked by (Engineer)</label>
+                <input type="text" id="azcHeadEngineer" autocomplete="off" placeholder="Engineer name" />
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table id="azcTable">
+                <thead><tr><th style="width:36px">No.</th><th>Item</th><th style="width:150px">Status</th></tr></thead>
+                <tbody id="azcRows"></tbody>
+              </table>
+            </div>
+            <div class="note">Status saves on change. Date and engineer at the top apply to the whole checklist.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CSP (Comprehensive Support Package) ticket tracking -->
+      <section id="cspSection" class="hidden">
+        <div class="panel">
+          <h3 style="margin-top:0">Comprehensive Support Package</h3>
+          <div class="ranges" id="cspCompanies"></div>
+          <div class="controls" style="margin-top:14px">
+            <div class="field">
+              <label for="cspStart">From</label>
+              <input type="date" id="cspStart" />
+            </div>
+            <div class="field">
+              <label for="cspEnd">To</label>
+              <input type="date" id="cspEnd" />
+            </div>
+            <button class="action primary" id="cspApply">Apply</button>
+          </div>
+          <div class="status" id="cspStatus"></div>
+        </div>
+        <div class="kpis" id="cspKpis"></div>
+        <div class="panel">
+          <div class="table-head"><h3 style="margin:0">Resolved Tickets</h3><span id="cspTicketCount" class="refresh-meta"></span></div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th style="width:170px">Customer</th><th style="width:110px">Date</th><th>Update</th><th style="width:160px">Logged By</th><th style="width:150px">Logged At</th><th style="width:120px">Actions</th></tr></thead>
-              <tbody id="mtUpdateRows"></tbody>
+              <thead><tr><th>ID</th><th>Subject</th><th>Priority</th><th>Created</th><th>Solved</th><th>Time Taken</th></tr></thead>
+              <tbody id="cspRows"></tbody>
             </table>
           </div>
+          <div class="note" id="cspNote"></div>
         </div>
       </section>
     </main>
 
     <script>
+      // Intranet dropdown (top-right): toggle open/close, close on outside click / Escape.
+      (function initIntranetDropdown() {
+        const dropdown = document.getElementById('intranetDropdown');
+        const toggle = document.getElementById('intranetToggle');
+        if (!dropdown || !toggle) return;
+        const close = () => { dropdown.classList.remove('open'); toggle.setAttribute('aria-expanded', 'false'); };
+        toggle.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const open = dropdown.classList.toggle('open');
+          toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+        document.addEventListener('click', (e) => { if (!dropdown.contains(e.target)) close(); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+      })();
+
       const customerEl = document.getElementById('customer');
       const rangesEl = document.getElementById('ranges');
       const refreshBtn = document.getElementById('refresh');
@@ -271,6 +594,8 @@
       const customerView = document.getElementById('customerView');
       const overviewView = document.getElementById('overviewView');
       const employeeSection = document.getElementById('employeeSection');
+      const checksSection = document.getElementById('checksSection');
+      const cspSection = document.getElementById('cspSection');
       const customerField = document.getElementById('customerField');
       const tabsEl = document.getElementById('tabs');
       const customRangeField = document.getElementById('customRange');
@@ -282,6 +607,7 @@
 
       // Maintenance Minutes tab elements.
       const maintenanceSection = document.getElementById('maintenanceSection');
+      const assignmentsSection = document.getElementById('assignmentsSection');
       const controlsEl = document.querySelector('.controls');
       const addCustomerForm = document.getElementById('addCustomerForm');
       const newCustomerNameEl = document.getElementById('newCustomerName');
@@ -296,9 +622,62 @@
       const mtUpdateRowsEl = document.getElementById('mtUpdateRows');
       const maintenance = { user: '', authenticated: false, loaded: false };
       let mtUpdates = [];
+      let mtCustomers = [];
+      let mtSelectedCustomerId = '';
+      const mtCustomerListEl = document.getElementById('mtCustomerList');
+      const mtAddCustomerBtn = document.getElementById('mtAddCustomerBtn');
+      const mtAddLogBtn = document.getElementById('mtAddLogBtn');
+      const mtCustomerModal = document.getElementById('mtCustomerModal');
+      const mtLogModal = document.getElementById('mtLogModal');
+      const mtUpdatesTitleEl = document.getElementById('mtUpdatesTitle');
+      const mtLogModalTitleEl = document.getElementById('mtLogModalTitle');
+      mtCustomerListEl.addEventListener('click', (e) => {
+        const arch = e.target.closest('button[data-arch]');
+        if (arch) { e.stopPropagation(); setCustomerArchived(arch.dataset.id, arch.dataset.arch === '1'); return; }
+        const item = e.target.closest('.mt-cust-item[data-id]');
+        if (item) selectCustomer(item.dataset.id);
+      });
       // Increments whenever the view/tab changes; in-flight loads compare their
       // captured value against this and abort rendering if it no longer matches.
       let loadSeq = 0;
+
+      // Azure Easy Auth guard: when the sign-in session is missing or expired,
+      // the platform rejects API calls before they reach the app. GET requests
+      // are redirected to the login page, but non-GET calls (our POSTs) get an
+      // empty 403 body, which otherwise surfaces as "Unexpected end of JSON
+      // input". Intercept 401/403 on same-origin API calls and send the user to
+      // sign in. A short loop guard prevents a failed login from redirecting
+      // endlessly.
+      const _origFetch = window.fetch.bind(window);
+      window.fetch = async (input, init) => {
+        const url = typeof input === 'string' ? input : (input && input.url) || '';
+        const isAuthPath = url.includes('/.auth/');
+        const opts = init ? { ...init } : {};
+        // Behind Azure Easy Auth, an unauthenticated or expired request is
+        // answered with a 302 to the Microsoft login page. If the browser
+        // follows it, our res.json() parses the returned HTML and throws
+        // "Unexpected end of JSON input". Using redirect:'manual' surfaces the
+        // auth redirect as an opaque redirect (status 0) we can detect instead
+        // of silently following it.
+        if (!isAuthPath && opts.redirect === undefined) opts.redirect = 'manual';
+        const res = await _origFetch(input, opts);
+        const isAuthRedirect =
+          res.type === 'opaqueredirect' || res.status === 0 ||
+          res.status === 401 || res.status === 403 ||
+          (res.redirected && /login\.microsoftonline\.com|\/\.auth\/login/i.test(res.url));
+        if (isAuthRedirect && !isAuthPath) {
+          const now = Date.now();
+          const last = Number(sessionStorage.getItem('authRedirectAt') || 0);
+          if (now - last > 15000) {
+            sessionStorage.setItem('authRedirectAt', String(now));
+            const back = encodeURIComponent(location.pathname + location.search);
+            location.href = '/.auth/login/aad?post_login_redirect_uri=' + back;
+            return new Promise(() => {}); // halt processing while navigating away
+          }
+          setStatus('Your sign-in session has expired. <a href="/.auth/login/aad">Sign in again</a>.', 'error');
+        }
+        return res;
+      };
 
       const REFRESH_MS = 15 * 60 * 1000;
       const PALETTE = ['#2563eb', '#f59e0b', '#7c3aed', '#16a34a', '#64748b', '#dc2626', '#0891b2'];
@@ -383,6 +762,11 @@
           `<div class="value ${cls}">${value}</div><div class="sub">${sub || ''}</div></div>`;
       }
 
+      // Wraps a set of KPI cards in a labeled, divided group.
+      function kpiGroup(title, cards) {
+        return `<div class="kpi-group"><div class="kpi-group-title">${title}</div><div class="kpis">${cards.join('')}</div></div>`;
+      }
+
       // Maps a KPI filter key to the ticket statuses it includes.
       function matchesFilter(status, filter) {
         switch (filter) {
@@ -396,6 +780,15 @@
 
       function ticketLink(id) {
         return view.subdomain ? `https://${view.subdomain}.zendesk.com/agent/tickets/${id}` : '#';
+      }
+
+      // Builds a specific status label matching Zendesk: new/open -> "Open",
+      // pending -> "Pending" (or "Pending On-site" when on-site), hold ->
+      // "On-hold", solved -> "Solved", closed -> "Closed".
+      const STATUS_NAMES = { new: 'Open', open: 'Open', pending: 'Pending', hold: 'On-hold', solved: 'Solved', closed: 'Closed' };
+      function statusLabel(t) {
+        if (t.status === 'pending' && t.location === 'On-site') return 'Pending On-site';
+        return STATUS_NAMES[t.status] || t.status;
       }
 
       function scorePill(score) {
@@ -495,7 +888,7 @@
               <td><a href="${ticketLink(t.id)}" target="_blank" rel="noopener">#${t.id}</a></td>
               <td>${esc(t.customer)}</td>
               <td>${sp}${esc(t.subject)}</td>
-              <td><span class="pill st-${t.status}">${t.status}</span></td>
+              <td><span class="pill st-${t.status}">${esc(statusLabel(t))}</span></td>
               <td><span class="pill pr-${t.priority}">${t.priority}</span></td>
               <td>${esc(t.location || '-')}</td>
               <td>${esc(t.engineer || '-')}</td>
@@ -507,7 +900,7 @@
           return `<tr>
             <td><a href="${ticketLink(t.id)}" target="_blank" rel="noopener">#${t.id}</a></td>
             <td>${sp}${esc(t.subject)}</td>
-            <td><span class="pill st-${t.status}">${t.status}</span></td>
+            <td><span class="pill st-${t.status}">${esc(statusLabel(t))}</span></td>
             <td><span class="pill pr-${t.priority}">${t.priority}</span></td>
             <td>${esc(t.location || '-')}</td>
             <td>${esc(t.srEngineer || '-')}</td>
@@ -612,24 +1005,41 @@
         const m = data.metrics;
         const resolveRate = m.total ? Math.round((m.resolved / m.total) * 100) : 0;
         const isToday = selectedRange.overview === 'today';
-        const cards = [
-          kpiCard('Tickets Came In', m.total, 'all customers', '', '', 'all'),
-          kpiCard('Active Customers', m.activeCustomers, 'with tickets'),
-          kpiCard('Open', m.open, 'new + open', '', 'accent-open', 'open'),
-          kpiCard('Pending', m.pending, 'awaiting action', '', 'accent-pending', 'pending'),
-          kpiCard('On Hold', m.hold, 'paused', '', '', 'hold'),
-          kpiCard('Resolved', m.resolved, `${resolveRate}% of total`, '', 'accent-resolved', 'resolved'),
-          kpiCard('CSAT', fmtPct(m.csat.csatPct), `${m.csat.ratedTotal} ratings`, csatClass(m.csat.csatPct), '', 'csat'),
-        ];
         if (isToday) {
-          cards.unshift(kpiCard('Total Tickets Handled', m.updatedCount || 0, 'updated today', '', 'accent-open', 'updated'));
-          cards.push(kpiCard('All Outstanding Pending', m.pendingCount || 0, 'all-time pending', '', 'accent-pending', 'pending_all'));
-          cards.push(kpiCard('All Outstanding On Hold', m.holdCount || 0, 'all-time on hold', '', 'accent-urgent', 'hold_all'));
-          cards.push(kpiCard('Pending > 3 Days', m.agedPendingCount || 0, 'aged &amp; still pending', m.agedPendingCount > 0 ? 'bad' : '', 'accent-pending', 'aged_pending'));
-          cards.push(kpiCard('On Hold > 3 Days', m.agedHoldCount || 0, 'aged &amp; still on hold', m.agedHoldCount > 0 ? 'bad' : '', 'accent-urgent', 'aged_hold'));
-          cards.push(kpiCard('Open > 3 Days', m.agedOpenCount || 0, 'aged &amp; still open', m.agedOpenCount > 0 ? 'bad' : '', 'accent-open', 'aged_open'));
+          const today = [
+            kpiCard('Total Tickets Handled', m.updatedCount || 0, 'updated since 18:00 yesterday', '', 'accent-open', 'updated'),
+            kpiCard('Tickets Came In', m.total, 'since 18:00 yesterday', '', '', 'all'),
+            kpiCard('Active Customers', m.activeCustomers, 'with tickets'),
+            kpiCard('Open', m.open, 'new + open', '', 'accent-open', 'open'),
+            kpiCard('Pending', m.pending, 'awaiting action', '', 'accent-pending', 'pending'),
+            kpiCard('On Hold', m.hold, 'paused', '', '', 'hold'),
+            kpiCard('Resolved', m.resolved, `${resolveRate}% of total`, '', 'accent-resolved', 'resolved'),
+            kpiCard('CSAT', fmtPct(m.csat.csatPct), `${m.csat.ratedTotal} ratings`, csatClass(m.csat.csatPct), '', 'csat'),
+          ];
+          const outstanding = [
+            kpiCard('All Outstanding Pending', m.pendingCount || 0, 'all-time pending', '', 'accent-pending', 'pending_all'),
+            kpiCard('All Outstanding On Hold', m.holdCount || 0, 'all-time on hold', '', 'accent-urgent', 'hold_all'),
+          ];
+          const aged = [
+            kpiCard('Pending > 3 Days', m.agedPendingCount || 0, 'aged &amp; still pending', m.agedPendingCount > 0 ? 'bad' : '', 'accent-pending', 'aged_pending'),
+            kpiCard('On Hold > 3 Days', m.agedHoldCount || 0, 'aged &amp; still on hold', m.agedHoldCount > 0 ? 'bad' : '', 'accent-urgent', 'aged_hold'),
+            kpiCard('Open > 3 Days', m.agedOpenCount || 0, 'aged &amp; still open', m.agedOpenCount > 0 ? 'bad' : '', 'accent-open', 'aged_open'),
+          ];
+          document.getElementById('kpis').innerHTML =
+            kpiGroup('Today', today) +
+            kpiGroup('All Outstanding', outstanding) +
+            kpiGroup('Aged \u2014 Over 3 Days', aged);
+        } else {
+          document.getElementById('kpis').innerHTML = [
+            kpiCard('Tickets Came In', m.total, 'all customers', '', '', 'all'),
+            kpiCard('Active Customers', m.activeCustomers, 'with tickets'),
+            kpiCard('Open', m.open, 'new + open', '', 'accent-open', 'open'),
+            kpiCard('Pending', m.pending, 'awaiting action', '', 'accent-pending', 'pending'),
+            kpiCard('On Hold', m.hold, 'paused', '', '', 'hold'),
+            kpiCard('Resolved', m.resolved, `${resolveRate}% of total`, '', 'accent-resolved', 'resolved'),
+            kpiCard('CSAT', fmtPct(m.csat.csatPct), `${m.csat.ratedTotal} ratings`, csatClass(m.csat.csatPct), '', 'csat'),
+          ].join('');
         }
-        document.getElementById('kpis').innerHTML = cards.join('');
         drawChart('ovStatusChart', 'doughnut', m.byStatus, STATUS_COLORS);
         drawChart('ovPriorityChart', 'bar', m.byPriority, PRIORITY_COLORS);
 
@@ -711,7 +1121,7 @@
           dashEl.classList.add('hidden');
           employeeSection.classList.remove('hidden');
           downloadBtn.disabled = true;
-          downloadBtn.title = 'Reports are generated per customer on the Support Dashboard tab';
+          downloadBtn.title = 'Reports are generated per customer on the ZenDesk Data tab';
 
           renderEmployee(data);
           lastUpdatedEl.innerHTML = `Updated <strong>${new Date().toLocaleTimeString()}</strong> \u00B7 ${esc(data.periodLabel)}`;
@@ -723,16 +1133,82 @@
         }
       }
 
-      // Switches between the Support Dashboard and Employee KPI tabs.
+      // Switches between content tabs (side-panel items within a global group).
       function switchTab(tab) {
         if (tab === currentTab) return;
         currentTab = tab;
         loadSeq++; // invalidate any in-flight load from the previous tab
-        [...tabsEl.children].forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+        lastTabByGroup[groupOfTab[tab]] = tab;
+        if (groupOfTab[tab] !== currentGroup) {
+          currentGroup = groupOfTab[tab];
+          [...tabsEl.children].forEach((b) => b.classList.toggle('active', b.dataset.group === currentGroup));
+        }
+        renderSideNav();
         const isEmp = tab === 'employee';
         const isMaint = tab === 'maintenance';
-        customerField.classList.toggle('hidden', isEmp || isMaint);
-        controlsEl.classList.toggle('hidden', isMaint);
+        const isChecks = tab === 'checks';
+        const isCsp = tab === 'csp';
+        const isAssign = tab === 'assignments';
+        const isAzc = tab === 'azurecust';
+        customerField.classList.toggle('hidden', isEmp || isMaint || isChecks || isCsp || isAssign || isAzc);
+        controlsEl.classList.toggle('hidden', isMaint || isChecks || isCsp || isAssign || isAzc);
+        if (isAzc) {
+          clearTimeout(refreshTimer);
+          clearInterval(countdownTimer);
+          nextRefreshEl.textContent = '';
+          emptyEl.classList.add('hidden');
+          dashEl.classList.add('hidden');
+          employeeSection.classList.add('hidden');
+          maintenanceSection.classList.add('hidden');
+          checksSection.classList.add('hidden');
+          cspSection.classList.add('hidden');
+          assignmentsSection.classList.add('hidden');
+          azureCustSection.classList.remove('hidden');
+          loadAzureCustomers();
+          return;
+        }
+        azureCustSection.classList.add('hidden');
+        if (isAssign) {
+          clearTimeout(refreshTimer);
+          clearInterval(countdownTimer);
+          nextRefreshEl.textContent = '';
+          emptyEl.classList.add('hidden');
+          dashEl.classList.add('hidden');
+          employeeSection.classList.add('hidden');
+          maintenanceSection.classList.add('hidden');
+          checksSection.classList.add('hidden');
+          cspSection.classList.add('hidden');
+          assignmentsSection.classList.remove('hidden');
+          loadAssignments();
+          return;
+        }
+        assignmentsSection.classList.add('hidden');
+        if (isCsp) {
+          clearTimeout(refreshTimer);
+          clearInterval(countdownTimer);
+          nextRefreshEl.textContent = '';
+          emptyEl.classList.add('hidden');
+          dashEl.classList.add('hidden');
+          employeeSection.classList.add('hidden');
+          maintenanceSection.classList.add('hidden');
+          checksSection.classList.add('hidden');
+          cspSection.classList.remove('hidden');
+          loadCspTab();
+          return;
+        }
+        cspSection.classList.add('hidden');
+        if (isChecks) {
+          clearTimeout(refreshTimer);
+          clearInterval(countdownTimer);
+          nextRefreshEl.textContent = '';
+          emptyEl.classList.add('hidden');
+          dashEl.classList.add('hidden');
+          employeeSection.classList.add('hidden');
+          maintenanceSection.classList.add('hidden');
+          checksSection.classList.remove('hidden');
+          return;
+        }
+        checksSection.classList.add('hidden');
         if (isMaint) {
           clearTimeout(refreshTimer);
           clearInterval(countdownTimer);
@@ -758,6 +1234,133 @@
           }
         }
       }
+
+      // ---- CSP (Comprehensive Support Package) tab ----
+
+      const cspCompaniesEl = document.getElementById('cspCompanies');
+      const cspStartEl = document.getElementById('cspStart');
+      const cspEndEl = document.getElementById('cspEnd');
+      const cspApplyBtn = document.getElementById('cspApply');
+      const cspStatusEl = document.getElementById('cspStatus');
+      const cspKpisEl = document.getElementById('cspKpis');
+      const cspRowsEl = document.getElementById('cspRows');
+      const cspCountEl = document.getElementById('cspTicketCount');
+      const cspNoteEl = document.getElementById('cspNote');
+
+      const csp = { customers: [], activeId: null, subdomain: '', loaded: false };
+
+      function cspSetStatus(msg, kind = '') {
+        cspStatusEl.textContent = msg;
+        cspStatusEl.className = 'status ' + kind;
+      }
+
+      function dateInputValue(d) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function renderCspCompanies() {
+        cspCompaniesEl.innerHTML = '';
+        for (const c of csp.customers) {
+          const btn = document.createElement('button');
+          btn.className = 'range-btn' + (c.id && c.id === csp.activeId ? ' active' : '');
+          btn.textContent = c.label;
+          if (!c.id) {
+            btn.disabled = true;
+            btn.title = 'No matching Zendesk organization found';
+          } else {
+            btn.addEventListener('click', () => {
+              csp.activeId = c.id;
+              renderCspCompanies();
+              loadCsp();
+            });
+          }
+          cspCompaniesEl.appendChild(btn);
+        }
+        const unmatched = csp.customers.filter((c) => !c.id).map((c) => c.label);
+        cspNoteEl.textContent = unmatched.length
+          ? `Not found in Zendesk: ${unmatched.join(', ')} — check the organization names.`
+          : '';
+      }
+
+      // First entry into the CSP tab: load customers, default to last 1 month.
+      async function loadCspTab() {
+        if (!csp.loaded) {
+          try {
+            cspSetStatus('Loading CSP customers\u2026');
+            const res = await fetch('/api/csp/customers');
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Failed to load CSP customers');
+            csp.customers = data.customers || [];
+            csp.loaded = true;
+            const first = csp.customers.find((c) => c.id);
+            csp.activeId = first ? first.id : null;
+            const end = new Date();
+            const start = new Date(end);
+            start.setMonth(start.getMonth() - 1);
+            cspStartEl.value = dateInputValue(start);
+            cspEndEl.value = dateInputValue(end);
+            renderCspCompanies();
+            cspSetStatus('');
+          } catch (err) {
+            cspSetStatus(err.message, 'error');
+            return;
+          }
+        }
+        if (csp.activeId) loadCsp();
+      }
+
+      // Loads solved/closed tickets + resolution times for the active company.
+      async function loadCsp() {
+        if (!csp.activeId) return;
+        const seq = ++loadSeq;
+        try {
+          cspSetStatus('Loading tickets\u2026');
+          const res = await fetch('/api/csp', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              organizationId: csp.activeId,
+              start: cspStartEl.value,
+              end: cspEndEl.value,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Failed to load CSP tickets');
+          if (seq !== loadSeq || currentTab !== 'csp') return; // switched away
+          csp.subdomain = data.subdomain || '';
+          renderCsp(data);
+          cspSetStatus(`Showing ${data.periodLabel}.`, 'ok');
+        } catch (err) {
+          if (seq !== loadSeq) return;
+          cspSetStatus(err.message, 'error');
+        }
+      }
+
+      function renderCsp(data) {
+        const m = data.metrics;
+        cspKpisEl.innerHTML = [
+          kpiCard('Avg Time Taken', m.avgResolutionFormatted, 'logged agent time', '', 'accent-resolved'),
+          kpiCard('Resolved Tickets', m.count, 'solved + closed in period'),
+        ].join('');
+        cspCountEl.textContent = `${m.count} tickets`;
+        const link = (id) => (csp.subdomain ? `https://${csp.subdomain}.zendesk.com/agent/tickets/${id}` : '#');
+        cspRowsEl.innerHTML = m.rows.map((t) => `<tr>
+          <td><a href="${link(t.id)}" target="_blank" rel="noopener">#${t.id}</a></td>
+          <td>${esc(t.subject)}</td>
+          <td><span class="pill pr-${t.priority}">${t.priority}</span></td>
+          <td>${fmtDate(t.created_at)}</td>
+          <td>${t.solved_at ? fmtDate(t.solved_at) : '-'}</td>
+          <td><strong>${esc(t.timeTaken)}</strong></td>
+        </tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted)">No solved tickets in this period.</td></tr>';
+      }
+
+      cspApplyBtn.addEventListener('click', () => {
+        if (!cspStartEl.value || !cspEndEl.value) {
+          cspSetStatus('Pick both From and To dates.', 'error');
+          return;
+        }
+        loadCsp();
+      });
 
       // ---- Maintenance Minutes tab ----
 
@@ -801,15 +1404,86 @@
         const res = await fetch('/api/maintenance/customers');
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Failed to load customers');
-        const prev = mtCustomerEl.value;
-        if (!data.customers.length) {
-          mtCustomerEl.innerHTML = '<option value="">No customers yet — add one first</option>';
-          return;
+        mtCustomers = data.customers;
+        const active = mtCustomers.filter((c) => !c.archived);
+        const archived = mtCustomers.filter((c) => c.archived);
+
+        // Ensure a valid (active) selection.
+        if (!active.some((c) => c.id === mtSelectedCustomerId)) {
+          mtSelectedCustomerId = active[0]?.id || '';
         }
-        mtCustomerEl.innerHTML = data.customers
-          .map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`)
-          .join('');
-        if (prev && data.customers.some((c) => c.id === prev)) mtCustomerEl.value = prev;
+        mtCustomerEl.value = mtSelectedCustomerId;
+
+        let html = active.length
+          ? active
+              .map(
+                (c) =>
+                  `<div class="mt-cust-item ${c.id === mtSelectedCustomerId ? 'active' : ''}" data-id="${esc(c.id)}">` +
+                  `<span>${esc(c.name)}</span>` +
+                  `<button class="row-btn" data-arch="1" data-id="${esc(c.id)}">Archive</button></div>`
+              )
+              .join('')
+          : '<div class="note">No customers yet — add one.</div>';
+        if (archived.length) {
+          html +=
+            '<p class="mt-arch-head">Archived</p>' +
+            archived
+              .map(
+                (c) =>
+                  `<div class="mt-cust-item archived"><span>${esc(c.name)}</span>` +
+                  `<button class="row-btn" data-arch="0" data-id="${esc(c.id)}">Restore</button></div>`
+              )
+              .join('');
+        }
+        mtCustomerListEl.innerHTML = html;
+        updateMtUpdatesHeader();
+      }
+
+      // Reflects the current selection in the Daily Updates header + Add Log button.
+      function updateMtUpdatesHeader() {
+        const sel = mtCustomers.find((c) => c.id === mtSelectedCustomerId && !c.archived);
+        mtUpdatesTitleEl.textContent = sel ? `Daily Updates — ${sel.name}` : 'Daily Updates';
+        mtAddLogBtn.disabled = !sel;
+      }
+
+      // Selects a customer and loads their updates.
+      function selectCustomer(id) {
+        mtSelectedCustomerId = id;
+        mtCustomerEl.value = id;
+        [...mtCustomerListEl.querySelectorAll('.mt-cust-item')].forEach((el) =>
+          el.classList.toggle('active', el.dataset.id === id)
+        );
+        updateMtUpdatesHeader();
+        loadUpdates();
+      }
+
+      function openModal(modal) {
+        modal.classList.remove('hidden');
+        const f = modal.querySelector('input:not([type=hidden]), textarea');
+        if (f) setTimeout(() => f.focus(), 0);
+      }
+      function closeModal(modal) { modal.classList.add('hidden'); }
+
+      async function setCustomerArchived(id, archived) {
+        const customer = mtCustomers.find((c) => c.id === id);
+        if (!customer) return;
+        if (archived && !confirm(`Archive "${customer.name}"? Their logged updates are kept and they can be restored at any time.`)) return;
+        mtCustomerMsgEl.className = 'status mt-msg';
+        try {
+          const res = await fetch('/api/maintenance/customers/' + encodeURIComponent(id) + '/archive', {
+            method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ archived }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Failed to update customer');
+          mtCustomerMsgEl.textContent = archived ? `Archived "${customer.name}".` : `Restored "${customer.name}".`;
+          mtCustomerMsgEl.classList.add('ok');
+          await loadMaintenanceCustomers();
+          await loadUpdates();
+        } catch (err) {
+          mtCustomerMsgEl.textContent = err.message;
+          mtCustomerMsgEl.classList.add('error');
+        }
       }
 
       async function loadUpdates() {
@@ -830,15 +1504,15 @@
         mtUpdateCountEl.textContent = `${updates.length} update${updates.length === 1 ? '' : 's'}`;
         if (!updates.length) {
           mtUpdateRowsEl.innerHTML =
-            '<tr><td colspan="6" style="color:var(--muted);padding:18px 10px">No updates logged yet.</td></tr>';
+            '<tr><td colspan="4" style="color:var(--muted);padding:18px 10px">No updates logged yet.</td></tr>';
           return;
         }
         mtUpdateRowsEl.innerHTML = updates
           .map(
             (u) =>
-              `<tr data-id="${esc(u.id)}"><td>${esc(u.customerName || '-')}</td><td>${esc(u.date)}</td>` +
+              `<tr data-id="${esc(u.id)}"><td>${esc(u.date)}</td>` +
               `<td class="wrap">${esc(u.text)}</td>` +
-              `<td>${esc(u.user)}</td><td>${fmtDate(u.updatedAt || u.createdAt)}</td>` +
+              `<td>${esc(u.user)}</td>` +
               `<td style="white-space:nowrap"><button class="row-btn" data-act="edit">Edit</button>` +
               `<button class="row-btn danger" data-act="delete">Delete</button></td></tr>`
           )
@@ -852,10 +1526,9 @@
         if (!u || !tr) return;
         tr.classList.add('edit-row');
         tr.innerHTML =
-          `<td>${esc(u.customerName || '-')}</td>` +
           `<td><input type="date" class="edit-date" style="width:100%"></td>` +
           `<td><textarea class="edit-text"></textarea></td>` +
-          `<td>${esc(u.user)}</td><td></td>` +
+          `<td>${esc(u.user)}</td>` +
           `<td style="white-space:nowrap"><button class="row-btn" data-act="save">Save</button>` +
           `<button class="row-btn" data-act="cancel">Cancel</button></td>`;
         tr.querySelector('.edit-date').value = u.date || '';
@@ -919,11 +1592,9 @@
           const data = await res.json();
           if (!res.ok) throw new Error(data.error || 'Failed to add customer');
           newCustomerNameEl.value = '';
-          mtCustomerMsgEl.textContent = `Added "${data.customer.name}".`;
-          mtCustomerMsgEl.classList.add('ok');
+          closeModal(mtCustomerModal);
           await loadMaintenanceCustomers();
-          mtCustomerEl.value = data.customer.id;
-          await loadUpdates();
+          selectCustomer(data.customer.id);
         } catch (err) {
           mtCustomerMsgEl.textContent = err.message;
           mtCustomerMsgEl.classList.add('error');
@@ -952,14 +1623,554 @@
           const data = await res.json();
           if (!res.ok) throw new Error(data.error || 'Failed to save update');
           mtTextEl.value = '';
-          mtUpdateMsgEl.textContent = 'Update saved.';
-          mtUpdateMsgEl.classList.add('ok');
+          closeModal(mtLogModal);
           await loadUpdates();
         } catch (err) {
           mtUpdateMsgEl.textContent = err.message;
           mtUpdateMsgEl.classList.add('error');
         }
       }
+
+      // ---- Monthly Assignments tab ----
+
+      const asnCatsEl = document.getElementById('asnCats');
+      const asnTitleEl = document.getElementById('asnTitle');
+      const asnYearEl = document.getElementById('asnYear');
+      const asnHeadEl = document.getElementById('asnHead');
+      const asnRowsEl = document.getElementById('asnRows');
+      const asnMsgEl = document.getElementById('asnMsg');
+      const asnAddForm = document.getElementById('asnAddForm');
+      const asnAddMsgEl = document.getElementById('asnAddMsg');
+
+      const ASN_MONTH_LABELS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+      const ASN_STATUSES = [
+        { v: '', l: '\u2014' }, { v: 'yes', l: 'Yes' }, { v: 'no', l: 'No' },
+        { v: 'scheduled', l: 'Scheduled' }, { v: 'on-hold', l: 'On-Hold' },
+      ];
+      const asn = {
+        categories: [], tasks: [], category: 'csp-vip',
+        year: new Date().getFullYear(), loaded: false, editingId: null,
+      };
+
+      function asnSetMsg(msg, kind = '') { asnMsgEl.textContent = msg; asnMsgEl.className = 'status mt-msg ' + kind; }
+
+      async function loadAssignments() {
+        const seq = ++loadSeq;
+        try {
+          asnSetMsg(asn.loaded ? '' : 'Loading\u2026');
+          const res = await fetch('/api/assignments');
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Failed to load assignments');
+          if (seq !== loadSeq) return; // switched away while loading — discard
+          asn.categories = data.categories || [];
+          asn.tasks = data.tasks || [];
+          if (!asn.categories.some((c) => c.key === asn.category) && asn.categories.length) {
+            asn.category = asn.categories[0].key;
+          }
+          asn.loaded = true;
+          asnSetMsg('');
+          renderAssignments();
+          setStatus('Monthly assignments task tracker.', 'ok');
+        } catch (err) {
+          if (seq !== loadSeq) return;
+          asnSetMsg(err.message, 'error');
+        }
+      }
+
+      function renderAssignments() {
+        asnCatsEl.innerHTML = asn.categories
+          .map((c) => {
+            const n = asn.tasks.filter((t) => t.category === c.key).length;
+            return `<button class="asn-cat-btn ${c.key === asn.category ? 'active' : ''}" data-cat="${esc(c.key)}">${esc(c.label)}<span class="asn-cat-del" data-del="${esc(c.key)}" title="Delete category">&times;</span><span class="count">${n}</span></button>`;
+          })
+          .join('');
+        const active = asn.categories.find((c) => c.key === asn.category);
+        asnTitleEl.textContent = active ? active.label : 'Monthly Assignments';
+        asnYearEl.textContent = asn.year;
+        renderAsnGrid();
+      }
+
+      function asnMonthKeys() {
+        return ASN_MONTH_LABELS.map((l, i) => ({ key: `${asn.year}-${String(i + 1).padStart(2, '0')}`, label: l }));
+      }
+
+      function renderAsnGrid() {
+        const months = asnMonthKeys();
+        asnHeadEl.innerHTML =
+          '<tr>' +
+          '<th class="sticky-1" rowspan="2">No.</th>' +
+          '<th class="sticky-2" rowspan="2" style="min-width:190px">Task</th>' +
+          '<th rowspan="2" style="min-width:220px">Description</th>' +
+          '<th rowspan="2" style="min-width:130px">Assigned to</th>' +
+          '<th rowspan="2" style="min-width:95px">Frequency</th>' +
+          '<th rowspan="2" style="min-width:220px">Remarks</th>' +
+          '<th rowspan="2" style="min-width:110px">Actions</th>' +
+          months.map((m) => `<th class="mon" colspan="2">${m.label} ${asn.year}</th>`).join('') +
+          '</tr><tr>' +
+          months.map(() => '<th class="mon">Status</th><th class="mon">Assigned/ Done By</th>').join('') +
+          '</tr>';
+
+        const tasks = asn.tasks.filter((t) => t.category === asn.category);
+        if (!tasks.length) {
+          asnRowsEl.innerHTML = `<tr><td colspan="${7 + months.length * 2}" style="color:var(--muted);padding:18px 10px">No tasks in this category yet — add one on the left.</td></tr>`;
+          return;
+        }
+        asnRowsEl.innerHTML = tasks
+          .map((t, i) => (t.id === asn.editingId ? asnEditRowHtml(t, i, months) : asnRowHtml(t, i, months)))
+          .join('');
+      }
+
+      function asnMonthCellsHtml(t, months) {
+        return months
+          .map((m) => {
+            const e = (t.months || {})[m.key] || { status: '', doneBy: '' };
+            const opts = ASN_STATUSES
+              .map((s) => `<option value="${s.v}" ${s.v === e.status ? 'selected' : ''}>${s.l}</option>`)
+              .join('');
+            return (
+              `<td><select class="asn-status ${e.status ? 'as-' + e.status : ''}" data-id="${esc(t.id)}" data-month="${m.key}">${opts}</select></td>` +
+              `<td class="donecell" data-id="${esc(t.id)}" data-month="${m.key}" title="Click to edit">${esc(e.doneBy || '')}</td>`
+            );
+          })
+          .join('');
+      }
+
+      function asnRowHtml(t, i, months) {
+        return (
+          `<tr data-id="${esc(t.id)}">` +
+          `<td class="sticky-1">${i + 1}</td>` +
+          `<td class="sticky-2 wrap-sm" style="font-weight:600">${esc(t.task)}</td>` +
+          `<td class="wrap-sm">${esc(t.description || '')}</td>` +
+          `<td class="wrap-sm" style="min-width:130px;max-width:160px">${esc(t.assignedTo || '')}</td>` +
+          `<td>${esc(t.frequency || '')}</td>` +
+          `<td class="wrap-sm">${esc(t.remarks || '')}</td>` +
+          `<td style="white-space:nowrap"><button class="row-btn" data-act="edit">Edit</button>` +
+          `<button class="row-btn danger" data-act="delete">Delete</button></td>` +
+          asnMonthCellsHtml(t, months) +
+          '</tr>'
+        );
+      }
+
+      function asnEditRowHtml(t, i, months) {
+        return (
+          `<tr data-id="${esc(t.id)}" class="asn-editing">` +
+          `<td class="sticky-1">${i + 1}</td>` +
+          `<td class="sticky-2"><input type="text" class="asn-e-task"></td>` +
+          `<td><textarea class="asn-e-desc"></textarea></td>` +
+          `<td><input type="text" class="asn-e-assigned"></td>` +
+          `<td><input type="text" class="asn-e-freq"></td>` +
+          `<td><textarea class="asn-e-remarks"></textarea></td>` +
+          `<td style="white-space:nowrap"><button class="row-btn" data-act="save">Save</button>` +
+          `<button class="row-btn" data-act="cancel">Cancel</button></td>` +
+          asnMonthCellsHtml(t, months) +
+          '</tr>'
+        );
+      }
+
+      // Fill edit inputs after render (values with newlines/quotes stay intact).
+      function asnFillEditRow(t) {
+        const tr = asnRowsEl.querySelector(`tr[data-id="${CSS.escape(t.id)}"]`);
+        if (!tr) return;
+        tr.querySelector('.asn-e-task').value = t.task || '';
+        tr.querySelector('.asn-e-desc').value = t.description || '';
+        tr.querySelector('.asn-e-assigned').value = t.assignedTo || '';
+        tr.querySelector('.asn-e-freq').value = t.frequency || '';
+        tr.querySelector('.asn-e-remarks').value = t.remarks || '';
+        tr.querySelector('.asn-e-task').focus();
+      }
+
+      function asnTask(id) { return asn.tasks.find((t) => t.id === id); }
+
+      async function asnPatch(url, body) {
+        const res = await fetch(url, {
+          method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to save');
+        return data.task;
+      }
+
+      async function asnSaveMonth(id, month, payload) {
+        const updated = await asnPatch(
+          `/api/assignments/${encodeURIComponent(id)}/months/${encodeURIComponent(month)}`, payload
+        );
+        const t = asnTask(id);
+        if (t) { t.months = updated.months; t.updatedAt = updated.updatedAt; }
+      }
+
+      // Turns a done-by cell into an inline textarea editor.
+      function asnEditDoneCell(td) {
+        if (td.querySelector('textarea')) return;
+        const { id, month } = td.dataset;
+        const t = asnTask(id);
+        const current = ((t?.months || {})[month] || {}).doneBy || '';
+        td.innerHTML = '';
+        const ta = document.createElement('textarea');
+        ta.value = current;
+        td.appendChild(ta);
+        ta.focus();
+        ta.setSelectionRange(ta.value.length, ta.value.length);
+        let done = false;
+        const finish = async (save) => {
+          if (done) return;
+          done = true;
+          const value = ta.value.trim();
+          if (save && value !== current) {
+            try { await asnSaveMonth(id, month, { doneBy: value }); asnSetMsg('Saved.', 'ok'); }
+            catch (err) { asnSetMsg(err.message, 'error'); }
+          }
+          renderAsnGrid();
+        };
+        ta.addEventListener('blur', () => finish(true));
+        ta.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); finish(true); }
+          else if (e.key === 'Escape') finish(false);
+        });
+      }
+
+      async function asnSaveTaskEdits(tr, id) {
+        const fields = {
+          task: tr.querySelector('.asn-e-task').value.trim(),
+          description: tr.querySelector('.asn-e-desc').value.trim(),
+          assignedTo: tr.querySelector('.asn-e-assigned').value.trim(),
+          frequency: tr.querySelector('.asn-e-freq').value.trim(),
+          remarks: tr.querySelector('.asn-e-remarks').value.trim(),
+        };
+        if (!fields.task) { asnSetMsg('Task name is required.', 'error'); return; }
+        try {
+          const updated = await asnPatch('/api/assignments/' + encodeURIComponent(id), fields);
+          const idx = asn.tasks.findIndex((t) => t.id === id);
+          if (idx !== -1) asn.tasks[idx] = updated;
+          asn.editingId = null;
+          asnSetMsg('Task updated.', 'ok');
+          renderAssignments();
+        } catch (err) {
+          asnSetMsg(err.message, 'error');
+        }
+      }
+
+      async function asnDeleteTask(id) {
+        const t = asnTask(id);
+        if (!confirm(`Delete task "${t?.task || ''}"? This cannot be undone.`)) return;
+        try {
+          const res = await fetch('/api/assignments/' + encodeURIComponent(id), { method: 'DELETE' });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || 'Failed to delete');
+          asn.tasks = asn.tasks.filter((x) => x.id !== id);
+          asnSetMsg('Task deleted.', 'ok');
+          renderAssignments();
+        } catch (err) {
+          asnSetMsg(err.message, 'error');
+        }
+      }
+
+      async function asnSubmitAdd() {
+        const task = document.getElementById('asnNewTask').value.trim();
+        asnAddMsgEl.className = 'status mt-msg';
+        if (!task) { asnAddMsgEl.textContent = 'Enter a task name.'; asnAddMsgEl.classList.add('error'); return; }
+        try {
+          const res = await fetch('/api/assignments', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              category: asn.category,
+              task,
+              description: document.getElementById('asnNewDesc').value,
+              assignedTo: document.getElementById('asnNewAssigned').value,
+              frequency: document.getElementById('asnNewFreq').value,
+              remarks: document.getElementById('asnNewRemarks').value,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Failed to add task');
+          asn.tasks.push(data.task);
+          asnAddForm.reset();
+          asnAddMsgEl.textContent = `Added "${data.task.task}".`;
+          asnAddMsgEl.classList.add('ok');
+          renderAssignments();
+        } catch (err) {
+          asnAddMsgEl.textContent = err.message;
+          asnAddMsgEl.classList.add('error');
+        }
+      }
+
+      asnCatsEl.addEventListener('click', (e) => {
+        const del = e.target.closest('.asn-cat-del');
+        if (del) {
+          e.stopPropagation();
+          asnDeleteCategory(del.dataset.del);
+          return;
+        }
+        const btn = e.target.closest('.asn-cat-btn');
+        if (!btn || btn.dataset.cat === asn.category) return;
+        asn.category = btn.dataset.cat;
+        asn.editingId = null;
+        renderAssignments();
+      });
+
+      const asnCatMsgEl = document.getElementById('asnCatMsg');
+      const asnCatForm = document.getElementById('asnCatForm');
+      asnCatForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const input = document.getElementById('asnNewCat');
+        const label = input.value.trim();
+        asnCatMsgEl.className = 'status mt-msg';
+        if (!label) { asnCatMsgEl.textContent = 'Enter a category name.'; asnCatMsgEl.classList.add('error'); return; }
+        try {
+          const res = await fetch('/api/assignments/categories', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ label }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Failed to add category');
+          asn.categories.push(data.category);
+          input.value = '';
+          asnCatMsgEl.textContent = `Added "${data.category.label}".`;
+          asnCatMsgEl.classList.add('ok');
+          renderAssignments();
+        } catch (err) {
+          asnCatMsgEl.textContent = err.message;
+          asnCatMsgEl.classList.add('error');
+        }
+      });
+
+      async function asnDeleteCategory(key) {
+        const cat = asn.categories.find((c) => c.key === key);
+        if (!cat) return;
+        const n = asn.tasks.filter((t) => t.category === key).length;
+        asnCatMsgEl.className = 'status mt-msg';
+        if (n) {
+          asnCatMsgEl.textContent = `"${cat.label}" still has ${n} task${n === 1 ? '' : 's'} — delete or move them first.`;
+          asnCatMsgEl.classList.add('error');
+          return;
+        }
+        if (!confirm(`Delete category "${cat.label}"? This cannot be undone.`)) return;
+        try {
+          const res = await fetch('/api/assignments/categories/' + encodeURIComponent(key), { method: 'DELETE' });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || 'Failed to delete category');
+          asn.categories = asn.categories.filter((c) => c.key !== key);
+          if (asn.category === key && asn.categories.length) asn.category = asn.categories[0].key;
+          asnCatMsgEl.textContent = `Deleted "${cat.label}".`;
+          asnCatMsgEl.classList.add('ok');
+          renderAssignments();
+        } catch (err) {
+          asnCatMsgEl.textContent = err.message;
+          asnCatMsgEl.classList.add('error');
+        }
+      }
+      document.getElementById('asnPrevYear').addEventListener('click', () => { asn.year--; renderAssignments(); });
+      document.getElementById('asnNextYear').addEventListener('click', () => { asn.year++; renderAssignments(); });
+      asnAddForm.addEventListener('submit', (e) => { e.preventDefault(); asnSubmitAdd(); });
+      asnRowsEl.addEventListener('change', async (e) => {
+        const sel = e.target.closest('select.asn-status');
+        if (!sel) return;
+        const { id, month } = sel.dataset;
+        sel.className = 'asn-status' + (sel.value ? ' as-' + sel.value : '');
+        try { await asnSaveMonth(id, month, { status: sel.value }); asnSetMsg('Saved.', 'ok'); }
+        catch (err) { asnSetMsg(err.message, 'error'); renderAsnGrid(); }
+      });
+      asnRowsEl.addEventListener('click', (e) => {
+        const doneTd = e.target.closest('td.donecell');
+        if (doneTd) { asnEditDoneCell(doneTd); return; }
+        const btn = e.target.closest('.row-btn');
+        if (!btn) return;
+        const tr = btn.closest('tr');
+        const id = tr?.dataset.id;
+        if (!id) return;
+        if (btn.dataset.act === 'edit') {
+          asn.editingId = id;
+          renderAsnGrid();
+          asnFillEditRow(asnTask(id));
+        } else if (btn.dataset.act === 'cancel') {
+          asn.editingId = null;
+          renderAsnGrid();
+        } else if (btn.dataset.act === 'save') {
+          asnSaveTaskEdits(tr, id);
+        } else if (btn.dataset.act === 'delete') {
+          asnDeleteTask(id);
+        }
+      });
+
+      // ---- Azure Customers checklist tab ----
+
+      const azureCustSection = document.getElementById('azureCustSection');
+      const azcCustomerListEl = document.getElementById('azcCustomerList');
+      const azcTitleEl = document.getElementById('azcTitle');
+      const azcRowsEl = document.getElementById('azcRows');
+      const azcMsgEl = document.getElementById('azcMsg');
+      const azcHeadEl = document.getElementById('azcHead');
+      const azcHeadDateEl = document.getElementById('azcHeadDate');
+      const azcHeadEngineerEl = document.getElementById('azcHeadEngineer');
+      const AZC_STATUSES = [
+        { v: '', l: '\u2014' }, { v: 'yes', l: 'Yes' }, { v: 'no', l: 'No' }, { v: 'na', l: 'N/A' },
+      ];
+      const azc = { groups: [], items: [], customers: [], selectedId: '', loaded: false };
+
+      function azcSetMsg(msg, kind = '') { azcMsgEl.textContent = msg; azcMsgEl.className = 'status mt-msg ' + kind; }
+
+      async function loadAzureCustomers() {
+        const seq = ++loadSeq;
+        try {
+          if (!azc.loaded) azcSetMsg('Loading\u2026');
+          const res = await fetch('/api/azure-customers');
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Failed to load Azure customers');
+          if (seq !== loadSeq) return;
+          azc.groups = data.groups || [];
+          azc.items = data.items || [];
+          azc.customers = data.customers || [];
+          if (!azc.customers.some((c) => c.id === azc.selectedId)) {
+            azc.selectedId = azc.customers[0]?.id || '';
+          }
+          azc.loaded = true;
+          azcSetMsg('');
+          renderAzcSidebar();
+          renderAzcChecklist();
+          setStatus('Azure customer technical checklists.', 'ok');
+        } catch (err) {
+          if (seq !== loadSeq) return;
+          azcSetMsg(err.message, 'error');
+        }
+      }
+
+      // Formats YYYY-MM-DD as "DD MMM YY" (e.g. "29 May 26"); empty on invalid input.
+      function azcFmtDate(iso) {
+        if (!iso) return '';
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+        if (!m) return '';
+        const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        const mm = Number(m[2]);
+        if (mm < 1 || mm > 12) return '';
+        return `${m[3]} ${months[mm - 1]} ${m[1].slice(2)}`;
+      }
+
+      function renderAzcSidebar() {
+        let html = '';
+        for (const g of azc.groups) {
+          // Sort by checkedDate ascending (oldest at top). Customers without a
+          // date sink to the bottom of the group, then by their seeded order.
+          const members = azc.customers
+            .filter((c) => c.group === g.key)
+            .slice()
+            .sort((a, b) => {
+              const da = a.checkedDate || '';
+              const db = b.checkedDate || '';
+              if (da && db) return da.localeCompare(db);
+              if (da) return -1;
+              if (db) return 1;
+              return (a.order ?? 0) - (b.order ?? 0);
+            });
+          if (!members.length) continue;
+          html += `<p class="azc-group-head">${esc(g.label)}</p>`;
+          html += members
+            .map(
+              (c) =>
+                `<div class="mt-cust-item ${c.id === azc.selectedId ? 'active' : ''}" data-id="${esc(c.id)}">` +
+                `<span>${esc(c.name)}</span>` +
+                `<span style="font-size:11px;opacity:.75;white-space:nowrap">${esc(azcFmtDate(c.checkedDate))}</span>` +
+                `</div>`
+            )
+            .join('');
+        }
+        azcCustomerListEl.innerHTML = html || '<div class="note">No customers seeded yet.</div>';
+      }
+
+      function azcSelected() { return azc.customers.find((c) => c.id === azc.selectedId); }
+
+      function renderAzcChecklist() {
+        const cust = azcSelected();
+        if (!cust) {
+          azcTitleEl.textContent = 'Checklist';
+          azcHeadEl.classList.add('hidden');
+          azcRowsEl.innerHTML = '<tr><td colspan="3" style="color:var(--muted);padding:18px 10px">Select a customer.</td></tr>';
+          return;
+        }
+        azcTitleEl.textContent = `Checklist \u2014 ${cust.name}`;
+        azcHeadEl.classList.remove('hidden');
+        azcHeadDateEl.value = cust.checkedDate || '';
+        azcHeadEngineerEl.value = cust.checkedBy || '';
+        azcRowsEl.innerHTML = azc.items
+          .map((item, i) => {
+            const e = (cust.checks || {})[item.id] || { status: '' };
+            const opts = AZC_STATUSES
+              .map((s) => `<option value="${s.v}" ${s.v === e.status ? 'selected' : ''}>${s.l}</option>`)
+              .join('');
+            return (
+              `<tr data-item="${esc(item.id)}">` +
+              `<td>${i + 1}</td>` +
+              `<td>${esc(item.label)}</td>` +
+              `<td><select class="asn-status ${e.status ? 'as-' + e.status : ''}" data-field="status">${opts}</select></td>` +
+              '</tr>'
+            );
+          })
+          .join('');
+      }
+
+      async function azcSaveCheck(itemId, payload) {
+        const res = await fetch(
+          `/api/azure-customers/${encodeURIComponent(azc.selectedId)}/checks/${encodeURIComponent(itemId)}`,
+          { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }
+        );
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to save');
+        const idx = azc.customers.findIndex((c) => c.id === azc.selectedId);
+        if (idx !== -1) azc.customers[idx] = data.customer;
+      }
+
+      async function azcSaveHeader(payload) {
+        const res = await fetch(
+          `/api/azure-customers/${encodeURIComponent(azc.selectedId)}`,
+          { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }
+        );
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to save');
+        const idx = azc.customers.findIndex((c) => c.id === azc.selectedId);
+        if (idx !== -1) azc.customers[idx] = data.customer;
+      }
+
+      azcCustomerListEl.addEventListener('click', (e) => {
+        const item = e.target.closest('.mt-cust-item[data-id]');
+        if (!item || item.dataset.id === azc.selectedId) return;
+        azc.selectedId = item.dataset.id;
+        renderAzcSidebar();
+        renderAzcChecklist();
+      });
+
+      azcRowsEl.addEventListener('change', async (e) => {
+        const el = e.target.closest('select[data-field="status"]');
+        if (!el) return;
+        const itemId = el.closest('tr')?.dataset.item;
+        if (!itemId) return;
+        el.className = 'asn-status' + (el.value ? ' as-' + el.value : '');
+        try {
+          await azcSaveCheck(itemId, { status: el.value });
+          azcSetMsg('Saved.', 'ok');
+        } catch (err) {
+          azcSetMsg(err.message, 'error');
+        }
+      });
+
+      azcHeadDateEl.addEventListener('change', async () => {
+        if (!azc.selectedId) return;
+        try {
+          await azcSaveHeader({ checkedDate: azcHeadDateEl.value });
+          azcSetMsg('Saved.', 'ok');
+          renderAzcSidebar();
+        } catch (err) {
+          azcSetMsg(err.message, 'error');
+        }
+      });
+
+      azcHeadEngineerEl.addEventListener('change', async () => {
+        if (!azc.selectedId) return;
+        try {
+          await azcSaveHeader({ checkedBy: azcHeadEngineerEl.value });
+          azcSetMsg('Saved.', 'ok');
+        } catch (err) {
+          azcSetMsg(err.message, 'error');
+        }
+      });
 
       async function loadData(isAuto = false) {
         if (!customerEl.value) { if (!isAuto) setStatus('Please choose a view.', 'error'); return; }
@@ -1010,7 +2221,7 @@
         if (isOverview() || !customerEl.value) return;
         const organizationName = customerEl.options[customerEl.selectedIndex]?.text || '';
         downloadBtn.disabled = true;
-        setStatus('<span class="spinner"></span>Generating AI Word report…');
+        setStatus('<span class="spinner"></span>Generating Word report…');
         try {
           const res = await fetch('/api/report', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -1056,13 +2267,79 @@
         selectedRange.employee = 'custom';
         loadEmployee();
       });
-      tabsEl.addEventListener('click', (e) => {
-        const btn = e.target.closest('.tab-btn');
+      // ---- Global navigation: top groups + left side panel ----
+      const NAV_GROUPS = {
+        daily: {
+          label: 'Daily',
+          items: [
+            { k: 'dashboard', l: 'ZenDesk Data' },
+            { k: 'maintenance', l: 'Maintenance Minutes' },
+            { k: 'checks', l: 'Daily Checks Documentation' },
+            { k: 'employee', l: 'Employee KPI' },
+          ],
+        },
+        management: {
+          label: 'Management',
+          items: [
+            { k: 'assignments', l: 'Monthly Assignments' },
+            { k: 'azurecust', l: 'Azure Customers' },
+            { k: 'csp', l: 'CSP Customer Ticket Data' },
+          ],
+        },
+      };
+      const groupOfTab = {};
+      Object.entries(NAV_GROUPS).forEach(([g, def]) => def.items.forEach((i) => { groupOfTab[i.k] = g; }));
+      let currentGroup = 'daily';
+      const lastTabByGroup = { daily: 'dashboard', management: 'assignments' };
+      const sideNavEl = document.getElementById('sideNav');
+
+      function renderSideNav() {
+        sideNavEl.innerHTML = NAV_GROUPS[currentGroup].items
+          .map((i) => `<button class="subtab-btn ${i.k === currentTab ? 'active' : ''}" data-tab="${i.k}">${i.l}</button>`)
+          .join('');
+      }
+
+      function switchGroup(group) {
+        if (!NAV_GROUPS[group]) return;
+        currentGroup = group;
+        [...tabsEl.children].forEach((b) => b.classList.toggle('active', b.dataset.group === group));
+        switchTab(lastTabByGroup[group]);
+        renderSideNav(); // covers the case where the tab didn't change
+      }
+
+      sideNavEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('.subtab-btn');
         if (btn) switchTab(btn.dataset.tab);
       });
+      tabsEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('.tab-btn');
+        if (btn) switchGroup(btn.dataset.group);
+      });
+      renderSideNav();
       addCustomerForm.addEventListener('submit', (e) => { e.preventDefault(); submitCustomer(); });
       addUpdateForm.addEventListener('submit', (e) => { e.preventDefault(); submitUpdate(); });
-      mtCustomerEl.addEventListener('change', () => loadUpdates());
+      mtAddCustomerBtn.addEventListener('click', () => {
+        mtCustomerMsgEl.textContent = ''; mtCustomerMsgEl.className = 'status mt-msg';
+        newCustomerNameEl.value = '';
+        openModal(mtCustomerModal);
+      });
+      mtAddLogBtn.addEventListener('click', () => {
+        if (!mtSelectedCustomerId) return;
+        mtUpdateMsgEl.textContent = ''; mtUpdateMsgEl.className = 'status mt-msg';
+        mtTextEl.value = '';
+        if (!mtDateEl.value) mtDateEl.value = new Date().toISOString().slice(0, 10);
+        const sel = mtCustomers.find((c) => c.id === mtSelectedCustomerId);
+        mtLogModalTitleEl.textContent = sel ? `Log Daily Update — ${sel.name}` : 'Log Daily Update';
+        openModal(mtLogModal);
+      });
+      [mtCustomerModal, mtLogModal].forEach((m) =>
+        m.addEventListener('click', (e) => {
+          if (e.target === m || e.target.closest('[data-close]')) closeModal(m);
+        })
+      );
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { closeModal(mtCustomerModal); closeModal(mtLogModal); }
+      });
       mtUpdateRowsEl.addEventListener('click', (e) => {
         const btn = e.target.closest('button[data-act]');
         if (!btn) return;
