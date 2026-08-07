@@ -4,3 +4,6 @@ output/
 data/
 *.log
 .DS_Store
+# Workbooks with internal/customer data must never be committed
+*.xlsx
+~$*

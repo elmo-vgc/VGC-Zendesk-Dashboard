@@ -144,19 +144,17 @@ export function getSubdomain() {
  * (no per-ticket metric calls) so it stays responsive for auto-refresh.
  *
  * @param {number} organizationId
- * @param {string} floorDate - YYYY-MM-DD lower bound for the search query
- * @param {string} startISO  - precise range start (ISO) for client-side filtering
- * @param {string} endISO    - precise range end (ISO) for client-side filtering
+ * @param {string} startISO  - precise range start (ISO)
+ * @param {string} endISO    - precise range end (ISO)
  */
-export async function getDashboardData(organizationId, floorDate, startISO, endISO) {
+export async function getDashboardData(organizationId, startISO, endISO) {
   const client = createClient();
 
-  // Search granularity is by date; fetch from the floor date then filter to the
-  // exact time window client-side (supports "today" / "past 24h" ranges).
-  const endFloor = new Date(new Date(endISO).getTime() + 86400000)
-    .toISOString()
-    .slice(0, 10);
-  const query = `type:ticket organization_id:${organizationId} created>=${floorDate} created<${endFloor}`;
+  // Query with precise UTC timestamps, then filter to the exact window
+  // client-side (supports "today" / business-day ranges).
+  const query = `type:ticket organization_id:${organizationId} created>=${toSearchTs(
+    startISO
+  )} created<${toSearchTs(endISO)}`;
   const all = await fetchAll(
     client,
     `/search.json?query=${encodeURIComponent(query)}&per_page=100`,
@@ -165,8 +163,7 @@ export async function getDashboardData(organizationId, floorDate, startISO, endI
 
   const start = new Date(startISO).getTime();
   const end = new Date(endISO).getTime();
-  const onsiteFieldId = process.env.ZENDESK_ONSITE_REMOTE_FIELD_ID;
-  const srEngineerFieldId = process.env.ZENDESK_SR_ENGINEER_FIELD_ID;
+  const { onsite: onsiteFieldId, srEngineer: srEngineerFieldId } = await getTicketFieldIds(client);
   const tickets = all
     .filter((t) => {
       const c = new Date(t.created_at).getTime();
@@ -229,16 +226,33 @@ async function countQuery(client, query) {
 }
 
 /**
- * Aggregate overview across ALL customers for a calendar-aligned date window.
+ * Formats an ISO instant as a UTC timestamp accepted by the Search API.
+ * Bare dates (YYYY-MM-DD) are interpreted at UTC midnight, which skews
+ * local-time windows, so precise timestamps are used instead.
+ */
+function toSearchTs(iso) {
+  return new Date(iso).toISOString().replace(/\.\d{3}Z$/, 'Z');
+}
+
+/**
+ * Aggregate overview across ALL customers for a precise time window.
  * Uses count queries (accurate beyond the 1000-result search cap) for totals,
  * and a sampled fetch (up to 1000 tickets) to rank top customers.
  *
- * @param {string} floorDate     - inclusive lower bound (YYYY-MM-DD)
- * @param {string} endFloorDate  - exclusive upper bound (YYYY-MM-DD)
+ * All breakdowns (status / priority / customer / engineer) and the details
+ * list are scoped to tickets CREATED in the window ("came in"). When
+ * `opts.includeUpdated` is set (the "today" business-day view), an additional
+ * `updatedCount` / `updatedDetails` pair reports tickets UPDATED (handled) in
+ * the window for the separate "Total Tickets Handled" card.
+ *
+ * @param {string} startISO - inclusive lower bound (ISO instant)
+ * @param {string} endISO   - exclusive upper bound (ISO instant)
  */
-export async function getOverviewData(floorDate, endFloorDate, opts = {}) {
+export async function getOverviewData(startISO, endISO, opts = {}) {
   const client = createClient();
-  const base = `type:ticket created>=${floorDate} created<${endFloorDate}`;
+  const startTs = toSearchTs(startISO);
+  const endTs = toSearchTs(endISO);
+  const base = `type:ticket created>=${startTs} created<${endTs}`;
   const statuses = ['new', 'open', 'pending', 'hold', 'solved', 'closed'];
   const priorities = ['urgent', 'high', 'normal', 'low'];
 
@@ -278,9 +292,11 @@ export async function getOverviewData(floorDate, endFloorDate, opts = {}) {
     .slice(0, 10);
 
   // Detailed ticket list (from the sample), enriched with customer + location.
-  const onsiteFieldId = process.env.ZENDESK_ONSITE_REMOTE_FIELD_ID;
-  const engineerFieldId = process.env.ZENDESK_ENGINEER_FIELD_ID;
-  const srEngineerFieldId = process.env.ZENDESK_SR_ENGINEER_FIELD_ID;
+  const {
+    onsite: onsiteFieldId,
+    engineer: engineerFieldId,
+    srEngineer: srEngineerFieldId,
+  } = await getTicketFieldIds(client);
 
   // For tickets with no organization, resolve the requester name/email so the
   // "customer" column is still meaningful.
@@ -332,10 +348,10 @@ export async function getOverviewData(floorDate, endFloorDate, opts = {}) {
   }
 
   // Aggregate CSAT for the window (all customers).
-  const startEpoch = Math.floor(new Date(floorDate).getTime() / 1000);
+  const startEpoch = Math.floor(new Date(startISO).getTime() / 1000);
   // Clamp end_time to the past (Zendesk rejects a future/too-recent end_time).
   const endEpoch = Math.min(
-    Math.floor(new Date(endFloorDate).getTime() / 1000),
+    Math.floor(new Date(endISO).getTime() / 1000),
     Math.floor(Date.now() / 1000) - 120
   );
   let satisfaction = [];
@@ -359,11 +375,13 @@ export async function getOverviewData(floorDate, endFloorDate, opts = {}) {
     orgMap,
   }).catch(() => []);
 
-  // Optionally: tickets UPDATED in the window (regardless of when created).
+  // Optionally: tickets UPDATED (handled) in the window, regardless of when
+  // created. Fetched separately so the created-based breakdowns above stay
+  // scoped to tickets that "came in" during the window.
   let updatedCount = 0;
   let updatedDetails = [];
   if (opts.includeUpdated) {
-    const upBase = `type:ticket updated>=${floorDate} updated<${endFloorDate}`;
+    const upBase = `type:ticket updated>=${startTs} updated<${endTs}`;
     updatedCount = await countQuery(client, upBase);
     const upSample = await fetchAll(
       client,
@@ -421,8 +439,8 @@ export async function getOverviewData(floorDate, endFloorDate, opts = {}) {
 
   // Optionally: tickets older than 3 days still Pending / On Hold / Open.
   const aged = {};
-  if (opts.includeAged && opts.agedBeforeDate) {
-    const before = opts.agedBeforeDate;
+  if (opts.includeAged && opts.agedBeforeISO) {
+    const before = toSearchTs(opts.agedBeforeISO);
     const defs = {
       Pending: `type:ticket status:pending created<${before}`,
       Hold: `type:ticket status:hold created<${before}`,
@@ -636,7 +654,7 @@ async function buildRatedTickets(client, satisfaction, opts = {}) {
  */
 export async function getReportData(organizationId, floorDate, endFloorDate) {
   const client = createClient();
-  const onsiteFieldId = process.env.ZENDESK_ONSITE_REMOTE_FIELD_ID;
+  const { onsite: onsiteFieldId } = await getTicketFieldIds(client);
   const query = `type:ticket organization_id:${organizationId} created>=${floorDate} created<${endFloorDate}`;
   const tickets = await fetchAll(
     client,
@@ -665,4 +683,138 @@ export async function getReportData(organizationId, floorDate, endFloorDate) {
   }));
 
   return { tickets: enriched };
+}
+
+// ---- CSP (Comprehensive Support Package) ----
+
+/**
+ * Customers covered by VGC's Comprehensive Support Package. Aliases are
+ * normalized substrings used to match the Zendesk organization name.
+ */
+const CSP_CUSTOMERS = [
+  { key: 'aluminium_offshore', label: 'Aluminium Offshore', aliases: ['aluminium offshore', 'aluminum offshore'] },
+  { key: 'bulkhaul', label: 'Bulkhaul', aliases: ['bulkhaul'] },
+  { key: 'clinactis', label: 'ClinActis', aliases: ['clinactis'] },
+  { key: 'christie_corporate', label: 'Christie Corporate', aliases: ['christie corporate', 'christiecorporate', 'christie'] },
+  { key: 'kkh_trading', label: 'KKH Trading', aliases: ['koh khang hin trading', 'koh khang hin', 'kkh trading', 'kkh'] },
+  { key: 'maintech_engineering', label: 'Maintech Engineering', aliases: ['maintech engineering', 'maintech'] },
+  { key: 'mandiri_securities', label: 'Mandiri Securities', aliases: ['mandiri securities', 'mandiri'] },
+  { key: 'nkf', label: 'NKF', aliases: ['national kidney foundation', 'nkf'] },
+];
+
+function normalizeName(s) {
+  return String(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+let cachedTimeFieldId = null;
+let cachedFieldIds = null;
+
+/**
+ * Resolves the On-site/Remote, Engineer and Sr Engineer custom field ids.
+ * Env vars win when set; otherwise the ids are looked up once via the ticket
+ * fields API (matched by title) and cached for the process lifetime.
+ */
+async function getTicketFieldIds(client) {
+  const fromEnv = {
+    onsite: process.env.ZENDESK_ONSITE_REMOTE_FIELD_ID || null,
+    engineer: process.env.ZENDESK_ENGINEER_FIELD_ID || null,
+    srEngineer: process.env.ZENDESK_SR_ENGINEER_FIELD_ID || null,
+  };
+  if (fromEnv.onsite && fromEnv.engineer && fromEnv.srEngineer) return fromEnv;
+  if (!cachedFieldIds) {
+    try {
+      const fields = await fetchAll(client, '/ticket_fields.json?page[size]=100', 'ticket_fields');
+      const byTitle = (re) => fields.find((f) => re.test(f.title || ''))?.id || null;
+      cachedFieldIds = {
+        onsite: byTitle(/on-?site\s*\/\s*remote/i),
+        engineer: byTitle(/^engineer\s*name/i),
+        srEngineer: byTitle(/^sr\.?\s*engineer\s*name/i),
+      };
+    } catch {
+      cachedFieldIds = null; // retry on the next request
+      return fromEnv;
+    }
+  }
+  return {
+    onsite: fromEnv.onsite || cachedFieldIds.onsite,
+    engineer: fromEnv.engineer || cachedFieldIds.engineer,
+    srEngineer: fromEnv.srEngineer || cachedFieldIds.srEngineer,
+  };
+}
+
+/**
+ * Resolves the Time Tracking app's "Total time spent (sec)" custom field id.
+ * Uses ZENDESK_TOTAL_TIME_FIELD_ID when set, otherwise looks it up once via
+ * the ticket fields API and caches the result for the process lifetime.
+ */
+async function getTimeTrackingFieldId(client) {
+  if (process.env.ZENDESK_TOTAL_TIME_FIELD_ID) return process.env.ZENDESK_TOTAL_TIME_FIELD_ID;
+  if (cachedTimeFieldId) return cachedTimeFieldId;
+  try {
+    const fields = await fetchAll(client, '/ticket_fields.json?page[size]=100', 'ticket_fields');
+    const f = fields.find((x) => /total time spent/i.test(x.title || ''));
+    cachedTimeFieldId = f ? f.id : null;
+  } catch {
+    cachedTimeFieldId = null;
+  }
+  return cachedTimeFieldId;
+}
+
+/**
+ * Matches each CSP customer to a Zendesk organization by normalized name.
+ * Returns [{ key, label, id }] where id is null when no organization matched.
+ */
+export async function resolveCspCustomers() {
+  const orgs = await getOrganizations();
+  const normOrgs = orgs.map((o) => ({ ...o, norm: normalizeName(o.name) }));
+  return CSP_CUSTOMERS.map((c) => {
+    let match = null;
+    for (const alias of c.aliases) {
+      match = normOrgs.find((o) => o.norm.includes(normalizeName(alias)));
+      if (match) break;
+    }
+    return { key: c.key, label: match ? match.name : c.label, id: match ? match.id : null };
+  });
+}
+
+/**
+ * Solved/closed tickets for a CSP customer created within the window, each
+ * with the agent time logged via the Time Tracking app ("Total time spent"
+ * custom field, seconds -> minutes). Tickets without logged time report null.
+ * Sorted newest created first.
+ *
+ * @param {number} organizationId
+ * @param {string} startISO - inclusive lower bound (ISO instant)
+ * @param {string} endISO   - exclusive upper bound (ISO instant)
+ */
+export async function getCspTickets(organizationId, startISO, endISO) {
+  const client = createClient();
+  const timeFieldId = await getTimeTrackingFieldId(client);
+  const tickets = await searchTickets(client, organizationId, toSearchTs(startISO), toSearchTs(endISO));
+  const resolvedTickets = tickets.filter((t) => t.status === 'solved' || t.status === 'closed');
+  // Ticket metrics are fetched only for the accurate solved_at timestamp.
+  const metricsById = resolvedTickets.length
+    ? await getTicketMetrics(client, resolvedTickets.map((t) => t.id))
+    : new Map();
+
+  return resolvedTickets
+    .map((t) => {
+      const m = metricsById.get(t.id);
+      let loggedMinutes = null;
+      if (timeFieldId && Array.isArray(t.custom_fields)) {
+        const f = t.custom_fields.find((c) => String(c.id) === String(timeFieldId));
+        const secs = f && f.value != null ? Number(f.value) : NaN;
+        if (Number.isFinite(secs) && secs > 0) loggedMinutes = secs / 60;
+      }
+      return {
+        id: t.id,
+        subject: t.subject || '(no subject)',
+        status: t.status,
+        priority: t.priority || '-',
+        created_at: t.created_at,
+        solved_at: (m && m.solved_at) || null,
+        loggedMinutes,
+      };
+    })
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 }

@@ -167,34 +167,68 @@
       .mt-cust-row.archived span { color: var(--muted); }
       #mtUpdateRows tr:nth-child(even) td { background: #f4f7fb; }
       #mtUpdateRows tr.edit-row td { background: #f8fafc; }
+      #mtUpdateRows tr.mt-month-head td { background: #eef2f9; border-top: 1px solid var(--border); padding: 7px 10px; font-weight: 700; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--brand); cursor: pointer; user-select: none; }
+      #mtUpdateRows tr.mt-month-head:hover td { background: #e2e8f4; }
+      .mt-caret { display: inline-block; width: 14px; color: var(--muted); }
+      .mt-month-count { display: inline-block; margin-left: 8px; color: var(--muted); font-weight: 600; text-transform: none; letter-spacing: 0; }
+      #mtUpdateRows tr.mt-locked td { color: var(--muted); }
+      .mt-lock-badge { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: #e2e8f0; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .03em; vertical-align: middle; }
+      .mt-locked-cell { color: var(--muted); font-size: 12px; white-space: nowrap; }
       .asn-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
       .asn-year { display: flex; align-items: center; gap: 8px; }
       .asn-year strong { font-size: 16px; min-width: 48px; text-align: center; }
       .asn-year button { padding: 6px 11px; border: 1px solid var(--border); background: #fff; border-radius: 8px; font-size: 14px; font-weight: 700; color: var(--muted); cursor: pointer; }
       .asn-year button:hover { color: var(--brand); border-color: var(--brand); }
-      .asn-grid-wrap { overflow: auto; max-height: 72vh; border: 1px solid var(--border); border-radius: 8px; }
-      table.asn-grid { border-collapse: separate; border-spacing: 0; width: max-content; font-size: 12.5px; }
-      .asn-grid th, .asn-grid td { border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); padding: 7px 9px; background: #fff; vertical-align: top; }
-      .asn-grid tbody tr:nth-child(even) td { background: #f4f7fb; }
-      .asn-grid thead th { position: sticky; z-index: 3; background: #f8fafc; color: var(--muted); font-size: 10.5px; white-space: nowrap; vertical-align: middle; }
-      .asn-grid thead tr:first-child th { top: 0; height: 32px; }
-      .asn-grid thead tr:last-child th { top: 32px; height: 32px; box-shadow: 0 1px 0 var(--border); }
-      .asn-grid thead th.mon { text-align: center; }
-      .asn-grid td.sticky-1, .asn-grid th.sticky-1 { position: sticky; left: 0; z-index: 2; width: 40px; min-width: 40px; max-width: 40px; }
-      .asn-grid td.sticky-2, .asn-grid th.sticky-2 { position: sticky; left: 40px; z-index: 2; box-shadow: 2px 0 0 var(--border); }
-      .asn-grid thead th.sticky-1, .asn-grid thead th.sticky-2 { z-index: 4; }
-      .asn-grid td.wrap-sm { white-space: pre-wrap; min-width: 190px; max-width: 260px; }
-      .asn-grid td.donecell { white-space: pre-wrap; min-width: 130px; max-width: 160px; cursor: pointer; }
-      .asn-grid td.donecell:hover { background: #eff6ff; }
-      .asn-grid td.donecell textarea { min-height: 56px; min-width: 130px; font-size: 12px; padding: 5px 7px; }
-      .asn-grid select.asn-status { width: 100%; min-width: 96px; padding: 5px 7px; border-radius: 7px; font-size: 12px; font-weight: 700; border: 1px solid var(--border); cursor: pointer; }
+      /* Accordion card list (collapsible tasks) */
+      .asn-list { display: flex; flex-direction: column; gap: 8px; max-height: 74vh; overflow-y: auto; padding-right: 4px; }
+      .asn-empty { color: var(--muted); padding: 18px 10px; }
+      .asn-card { border: 1px solid var(--border); border-radius: 10px; background: #fff; overflow: hidden; }
+      .asn-card.open { box-shadow: 0 2px 10px rgba(15, 23, 42, .06); }
+      .asn-card-head { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 11px 14px; cursor: pointer; background: #fff; border: none; font: inherit; }
+      .asn-card-head:hover { background: #f8fafc; }
+      .asn-card.open .asn-card-head { border-bottom: 1px solid var(--border); background: #f8fafc; }
+      .asn-caret { display: inline-block; transition: transform .15s; color: var(--muted); font-size: 12px; }
+      .asn-card.open .asn-caret { transform: rotate(90deg); }
+      .asn-no { color: var(--muted); font-size: 12px; font-weight: 700; min-width: 20px; }
+      .asn-name { font-weight: 700; font-size: 14px; color: var(--text); }
+      .asn-head-meta { color: var(--muted); font-size: 12.5px; }
+      .asn-chip { margin-left: auto; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: #f1f5f9; color: #475569; white-space: nowrap; }
+      .asn-chip.as-yes { background: #dcfce7; color: #15803d; }
+      .asn-chip.as-no { background: #fee2e2; color: #b91c1c; }
+      .asn-chip.as-scheduled { background: #dbeafe; color: #1d4ed8; }
+      .asn-chip.as-on-hold { background: #fef3c7; color: #b45309; }
+      .asn-card-body { display: flex; gap: 18px; padding: 16px; align-items: flex-start; background: #fbfcfe; }
+      @media (max-width: 760px) { .asn-card-body { flex-direction: column; } }
+      .asn-card-detail { width: 280px; flex-shrink: 0; background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 2px 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, .04); }
+      .asn-fld { padding: 10px 0; }
+      .asn-fld + .asn-fld { border-top: 1px solid #eef2f7; }
+      .asn-fld label { display: block; font-size: 10px; font-weight: 800; color: var(--brand); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 3px; }
+      .asn-fld .val { font-size: 13px; line-height: 1.5; white-space: pre-wrap; color: var(--text); }
+      .asn-fld .val.empty { color: var(--muted); }
+      .asn-actions { display: flex; gap: 8px; padding: 12px 0 6px; border-top: 1px solid #eef2f7; }
+      .asn-edit-form { display: flex; flex-direction: column; gap: 10px; padding: 8px 0; }
+      .asn-edit-form label { font-size: 10px; font-weight: 800; color: var(--brand); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 3px; display: block; }
+      .asn-edit-form input[type="text"], .asn-edit-form textarea { padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 13px; width: 100%; }
+      .asn-edit-form textarea { min-height: 60px; resize: vertical; }
+      .asn-months { flex: 1; min-width: 0; display: flex; gap: 12px; overflow-x: auto; padding: 2px 2px 10px; }
+      .asn-prev-btn, .asn-next-btn { flex-shrink: 0; align-self: stretch; padding: 6px 14px; border: 1px dashed #cbd5e1; border-radius: 10px; background: #fff; color: var(--brand); font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: border-color .12s, background .12s; }
+      .asn-prev-btn:hover, .asn-next-btn:hover { border-color: var(--brand); background: #eff6ff; }
+      .asn-month { flex-shrink: 0; width: 150px; border: 1px solid var(--border); border-radius: 10px; background: #fff; overflow: hidden; box-shadow: 0 1px 2px rgba(15, 23, 42, .05); display: flex; flex-direction: column; }
+      .asn-month.is-current { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand), 0 2px 6px rgba(37, 99, 235, .15); }
+      .asn-month-lbl { font-size: 10.5px; font-weight: 800; letter-spacing: .06em; color: var(--muted); text-align: center; background: #f1f5f9; padding: 7px 6px; border-bottom: 1px solid var(--border); }
+      .asn-month.is-current .asn-month-lbl { background: var(--brand); color: #fff; border-bottom-color: var(--brand); }
+      .asn-month-body { padding: 9px; display: flex; flex-direction: column; gap: 7px; flex: 1; }
+      select.asn-status { width: 100%; padding: 6px 8px; border-radius: 8px; font-size: 12px; font-weight: 700; border: 1px solid var(--border); cursor: pointer; background: #fff; color: var(--text); }
       select.asn-status.as-yes { background: #dcfce7; color: #15803d; border-color: #bbf7d0; }
       select.asn-status.as-no { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
       select.asn-status.as-scheduled { background: #dbeafe; color: #1d4ed8; border-color: #bfdbfe; }
       select.asn-status.as-on-hold { background: #fef3c7; color: #b45309; border-color: #fde68a; }
-      .asn-grid tr.asn-editing td { background: #f8fafc; }
-      .asn-grid tr.asn-editing input[type="text"], .asn-grid tr.asn-editing textarea { font-size: 12.5px; padding: 6px 8px; }
-      .asn-grid tr.asn-editing textarea { min-height: 64px; }
+      /* Keep the opened option list neutral (colored select bg was bleeding into options). */
+      select.asn-status option { background: #fff; color: var(--text); font-weight: 600; }
+      .asn-month .donecell { flex: 1; min-height: 34px; font-size: 12px; line-height: 1.4; white-space: pre-wrap; border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; cursor: text; background: #f8fafc; transition: background .12s, border-color .12s; }
+      .asn-month .donecell:hover { background: #eff6ff; border-color: #cbd5e1; }
+      .asn-month .donecell .ph { color: #94a3b8; }
+      .asn-month .donecell textarea { width: 100%; min-height: 48px; font-size: 12px; padding: 4px 6px; border: 1px solid var(--brand); border-radius: 6px; resize: vertical; font-family: inherit; }
       /* ---- Azure Customers checklist tab ---- */
       select.asn-status.as-na { background: #f1f5f9; color: #475569; border-color: #e2e8f0; }
       .azc-group-head { margin: 10px 0 2px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
@@ -207,6 +241,13 @@
       .azc-head input { padding: 6px 9px; font-size: 13px; border: 1px solid var(--border); border-radius: 7px; background: #fff; }
       .azc-head input[type="date"] { max-width: 170px; }
       .azc-head input[type="text"] { min-width: 200px; }
+      /* ---- Microsoft service health tab ---- */
+      .sh-ok { background: #dcfce7; color: #15803d; }
+      .sh-bad { background: #fee2e2; color: #b91c1c; }
+      .sh-warn { background: #fef3c7; color: #b45309; }
+      .sh-info { background: #dbeafe; color: #1d4ed8; }
+      .sh-title { font-weight: 600; }
+      .sh-impact { color: var(--muted); font-size: 12px; margin-top: 3px; line-height: 1.45; }
     </style>
   </head>
   <body>
@@ -443,13 +484,8 @@
               </div>
             </div>
             <div class="status mt-msg" id="asnMsg"></div>
-            <div class="asn-grid-wrap">
-              <table class="asn-grid">
-                <thead id="asnHead"></thead>
-                <tbody id="asnRows"></tbody>
-              </table>
-            </div>
-            <div class="note">Click a status cell to change it; click an “Assigned/Done By” cell to edit names. Changes save automatically.</div>
+            <div class="asn-list" id="asnRows"></div>
+            <div class="note">Click a task to expand its months (current month, plus one before and after). Use “Show previous months” / “Show following months” inside a task to reveal the rest of the year. Changes save automatically.</div>
           </div>
         </div>
       </section>
@@ -501,6 +537,37 @@
             </ul>
           </div>
         </div>
+      </section>
+
+      <!-- Microsoft 365 service health (active degradations in the VGC tenant) -->
+      <section id="serviceHealthSection" class="hidden">
+        <div class="kpis" id="shKpis"></div>
+        <div class="status mt-msg" id="shMsg"></div>
+        <div class="panel">
+          <div class="table-head">
+            <h3 style="margin:0">Active Issues</h3>
+            <span id="shMeta" class="refresh-meta"></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th style="width:150px">Service</th><th>Issue</th><th style="width:100px">Type</th><th style="width:150px">Status</th><th style="width:130px">Started</th></tr></thead>
+              <tbody id="shIssueRows"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="table-head">
+            <h3 style="margin:0">Service Status</h3>
+            <span id="shServiceCount" class="refresh-meta"></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Service</th><th style="width:220px">Status</th></tr></thead>
+              <tbody id="shServiceRows"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="note">Auto-refreshes every 10 minutes. Source: Microsoft 365 Service Health (Microsoft Graph).</div>
       </section>
 
       <!-- Azure Customers checklist (per-customer technical checks) -->
@@ -624,6 +691,7 @@
       let mtUpdates = [];
       let mtCustomers = [];
       let mtSelectedCustomerId = '';
+      const mtCollapsedMonths = new Set();
       const mtCustomerListEl = document.getElementById('mtCustomerList');
       const mtAddCustomerBtn = document.getElementById('mtAddCustomerBtn');
       const mtAddLogBtn = document.getElementById('mtAddLogBtn');
@@ -703,6 +771,7 @@
       const charts = {};
       let currentTab = 'dashboard';
       let refreshTimer = null;
+      let shRefreshTimer = null;
       let countdownTimer = null;
       let nextRefreshAt = 0;
       // Holds the currently displayed dataset so KPI clicks can re-filter the table.
@@ -1150,8 +1219,27 @@
         const isCsp = tab === 'csp';
         const isAssign = tab === 'assignments';
         const isAzc = tab === 'azurecust';
-        customerField.classList.toggle('hidden', isEmp || isMaint || isChecks || isCsp || isAssign || isAzc);
-        controlsEl.classList.toggle('hidden', isMaint || isChecks || isCsp || isAssign || isAzc);
+        const isSh = tab === 'servicehealth';
+        customerField.classList.toggle('hidden', isEmp || isMaint || isChecks || isCsp || isAssign || isAzc || isSh);
+        controlsEl.classList.toggle('hidden', isMaint || isChecks || isCsp || isAssign || isAzc || isSh);
+        if (isSh) {
+          clearTimeout(refreshTimer);
+          clearInterval(countdownTimer);
+          nextRefreshEl.textContent = '';
+          emptyEl.classList.add('hidden');
+          dashEl.classList.add('hidden');
+          employeeSection.classList.add('hidden');
+          maintenanceSection.classList.add('hidden');
+          checksSection.classList.add('hidden');
+          cspSection.classList.add('hidden');
+          assignmentsSection.classList.add('hidden');
+          azureCustSection.classList.add('hidden');
+          serviceHealthSection.classList.remove('hidden');
+          loadServiceHealth();
+          return;
+        }
+        serviceHealthSection.classList.add('hidden');
+        clearTimeout(shRefreshTimer);
         if (isAzc) {
           clearTimeout(refreshTimer);
           clearInterval(countdownTimer);
@@ -1507,16 +1595,73 @@
             '<tr><td colspan="4" style="color:var(--muted);padding:18px 10px">No updates logged yet.</td></tr>';
           return;
         }
-        mtUpdateRowsEl.innerHTML = updates
-          .map(
-            (u) =>
-              `<tr data-id="${esc(u.id)}"><td>${esc(u.date)}</td>` +
+        // Updates arrive newest-first, so months come out in descending order too.
+        const rows = [];
+        const counts = {};
+        const lockedCounts = {};
+        for (const u of updates) {
+          const mk = String(u.date || '').slice(0, 7);
+          counts[mk] = (counts[mk] || 0) + 1;
+          if (mtIsLocked(u.date)) lockedCounts[mk] = (lockedCounts[mk] || 0) + 1;
+        }
+        let lastMonth = '';
+        let collapsed = false;
+        for (const u of updates) {
+          const monthKey = String(u.date || '').slice(0, 7);
+          if (monthKey !== lastMonth) {
+            lastMonth = monthKey;
+            collapsed = mtCollapsedMonths.has(monthKey);
+            const n = counts[monthKey];
+            const allLocked = (lockedCounts[monthKey] || 0) === n;
+            rows.push(
+              `<tr class="mt-month-head${collapsed ? ' mt-collapsed' : ''}" data-month="${esc(monthKey)}">` +
+                `<td colspan="4"><span class="mt-caret">${collapsed ? '\u25b8' : '\u25be'}</span>` +
+                `${esc(mtMonthLabel(monthKey))}` +
+                `<span class="mt-month-count">${n} log${n === 1 ? '' : 's'}</span>` +
+                (allLocked ? '<span class="mt-lock-badge">Locked</span>' : '') +
+                `</td></tr>`
+            );
+          }
+          if (collapsed) continue;
+          const locked = mtIsLocked(u.date);
+          const actions = locked
+            ? `<td class="mt-locked-cell">\uD83D\uDD12 Locked</td>`
+            : `<td style="white-space:nowrap"><button class="row-btn" data-act="edit">Edit</button>` +
+              `<button class="row-btn danger" data-act="delete">Delete</button></td>`;
+          rows.push(
+            `<tr data-id="${esc(u.id)}"${locked ? ' class="mt-locked"' : ''}><td>${esc(u.date)}</td>` +
               `<td class="wrap">${esc(u.text)}</td>` +
               `<td>${esc(u.user)}</td>` +
-              `<td style="white-space:nowrap"><button class="row-btn" data-act="edit">Edit</button>` +
-              `<button class="row-btn danger" data-act="delete">Delete</button></td></tr>`
-          )
-          .join('');
+              actions +
+              `</tr>`
+          );
+        }
+        mtUpdateRowsEl.innerHTML = rows.join('');
+      }
+
+      // Logs lock at 18:00 every Friday (SGT, fixed UTC+8). Returns the YYYY-MM-DD
+      // of the most recent Friday whose 6pm has passed; anything on/before it locks.
+      function mtLockCutoff() {
+        const sgt = new Date(Date.now() + 8 * 60 * 60 * 1000);
+        const day = sgt.getUTCDay();
+        const minutes = sgt.getUTCHours() * 60 + sgt.getUTCMinutes();
+        let back = (day - 5 + 7) % 7;
+        if (day === 5 && minutes < 18 * 60) back = 7;
+        sgt.setUTCDate(sgt.getUTCDate() - back);
+        return sgt.toISOString().slice(0, 10);
+      }
+
+      function mtIsLocked(dateStr) {
+        const day = String(dateStr || '').slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+        return day <= mtLockCutoff();
+      }
+
+      function mtMonthLabel(monthKey) {
+        const m = /^(\d{4})-(\d{2})$/.exec(monthKey);
+        if (!m) return monthKey || 'Undated';
+        const d = new Date(Number(m[1]), Number(m[2]) - 1, 1);
+        return d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
       }
 
       // Turns a row into an inline editor for its date and update text.
@@ -1636,7 +1781,6 @@
       const asnCatsEl = document.getElementById('asnCats');
       const asnTitleEl = document.getElementById('asnTitle');
       const asnYearEl = document.getElementById('asnYear');
-      const asnHeadEl = document.getElementById('asnHead');
       const asnRowsEl = document.getElementById('asnRows');
       const asnMsgEl = document.getElementById('asnMsg');
       const asnAddForm = document.getElementById('asnAddForm');
@@ -1650,6 +1794,7 @@
       const asn = {
         categories: [], tasks: [], category: 'csp-vip',
         year: new Date().getFullYear(), loaded: false, editingId: null,
+        expanded: new Set(), showPrev: new Set(), showNext: new Set(),
       };
 
       function asnSetMsg(msg, kind = '') { asnMsgEl.textContent = msg; asnMsgEl.className = 'status mt-msg ' + kind; }
@@ -1694,82 +1839,140 @@
         return ASN_MONTH_LABELS.map((l, i) => ({ key: `${asn.year}-${String(i + 1).padStart(2, '0')}`, label: l }));
       }
 
-      function renderAsnGrid() {
+      // Splits the 12 months into { prev, window, next } based on the selected year.
+      // For the current calendar year the default window is the current month plus
+      // one month before and after (clamped to the year). Earlier months go into
+      // "prev", later months into "next". Past/future years show all 12 by default.
+      function asnVisibleMonths() {
         const months = asnMonthKeys();
-        asnHeadEl.innerHTML =
-          '<tr>' +
-          '<th class="sticky-1" rowspan="2">No.</th>' +
-          '<th class="sticky-2" rowspan="2" style="min-width:190px">Task</th>' +
-          '<th rowspan="2" style="min-width:220px">Description</th>' +
-          '<th rowspan="2" style="min-width:130px">Assigned to</th>' +
-          '<th rowspan="2" style="min-width:95px">Frequency</th>' +
-          '<th rowspan="2" style="min-width:220px">Remarks</th>' +
-          '<th rowspan="2" style="min-width:110px">Actions</th>' +
-          months.map((m) => `<th class="mon" colspan="2">${m.label} ${asn.year}</th>`).join('') +
-          '</tr><tr>' +
-          months.map(() => '<th class="mon">Status</th><th class="mon">Assigned/ Done By</th>').join('') +
-          '</tr>';
+        const now = new Date();
+        if (asn.year !== now.getFullYear()) {
+          return { prev: [], window: months, next: [] };
+        }
+        const anchor = now.getMonth();
+        const start = Math.max(0, anchor - 1);
+        const end = Math.min(11, anchor + 1);
+        return {
+          prev: months.slice(0, start),
+          window: months.slice(start, end + 1),
+          next: months.slice(end + 1),
+        };
+      }
 
+      // The YYYY-MM key of the current real month, or '' if not viewing this year.
+      function asnCurrentMonthKey() {
+        const now = new Date();
+        if (asn.year !== now.getFullYear()) return '';
+        return `${asn.year}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      }
+
+      function renderAsnGrid() {
         const tasks = asn.tasks.filter((t) => t.category === asn.category);
         if (!tasks.length) {
-          asnRowsEl.innerHTML = `<tr><td colspan="${7 + months.length * 2}" style="color:var(--muted);padding:18px 10px">No tasks in this category yet — add one on the left.</td></tr>`;
+          asnRowsEl.innerHTML = '<div class="asn-empty">No tasks in this category yet — add one on the left.</div>';
           return;
         }
-        asnRowsEl.innerHTML = tasks
-          .map((t, i) => (t.id === asn.editingId ? asnEditRowHtml(t, i, months) : asnRowHtml(t, i, months)))
-          .join('');
+        asnRowsEl.innerHTML = tasks.map((t, i) => asnCardHtml(t, i)).join('');
       }
 
-      function asnMonthCellsHtml(t, months) {
-        return months
-          .map((m) => {
-            const e = (t.months || {})[m.key] || { status: '', doneBy: '' };
-            const opts = ASN_STATUSES
-              .map((s) => `<option value="${s.v}" ${s.v === e.status ? 'selected' : ''}>${s.l}</option>`)
-              .join('');
-            return (
-              `<td><select class="asn-status ${e.status ? 'as-' + e.status : ''}" data-id="${esc(t.id)}" data-month="${m.key}">${opts}</select></td>` +
-              `<td class="donecell" data-id="${esc(t.id)}" data-month="${m.key}" title="Click to edit">${esc(e.doneBy || '')}</td>`
-            );
-          })
-          .join('');
+      // Collapsed summary chip showing this month's status (current year only).
+      function asnHeadChipHtml(t) {
+        const key = asnCurrentMonthKey();
+        if (!key) return '';
+        const status = ((t.months || {})[key] || {}).status || '';
+        const label = (ASN_STATUSES.find((s) => s.v === status) || {}).l || '\u2014';
+        const now = new Date();
+        return `<span class="asn-chip ${status ? 'as-' + status : ''}">${ASN_MONTH_LABELS[now.getMonth()]}: ${label}</span>`;
       }
 
-      function asnRowHtml(t, i, months) {
+      function asnCardHtml(t, i) {
+        const open = asn.expanded.has(t.id) || t.id === asn.editingId;
         return (
-          `<tr data-id="${esc(t.id)}">` +
-          `<td class="sticky-1">${i + 1}</td>` +
-          `<td class="sticky-2 wrap-sm" style="font-weight:600">${esc(t.task)}</td>` +
-          `<td class="wrap-sm">${esc(t.description || '')}</td>` +
-          `<td class="wrap-sm" style="min-width:130px;max-width:160px">${esc(t.assignedTo || '')}</td>` +
-          `<td>${esc(t.frequency || '')}</td>` +
-          `<td class="wrap-sm">${esc(t.remarks || '')}</td>` +
-          `<td style="white-space:nowrap"><button class="row-btn" data-act="edit">Edit</button>` +
-          `<button class="row-btn danger" data-act="delete">Delete</button></td>` +
-          asnMonthCellsHtml(t, months) +
-          '</tr>'
+          `<div class="asn-card ${open ? 'open' : ''}" data-id="${esc(t.id)}">` +
+          `<div class="asn-card-head" data-act="toggle" role="button" tabindex="0">` +
+          `<span class="asn-caret">\u25b8</span>` +
+          `<span class="asn-no">${i + 1}</span>` +
+          `<span class="asn-name">${esc(t.task)}</span>` +
+          (t.assignedTo || t.frequency
+            ? `<span class="asn-head-meta">${esc(t.assignedTo || '')}${t.assignedTo && t.frequency ? ' \u00b7 ' : ''}${esc(t.frequency || '')}</span>`
+            : '') +
+          asnHeadChipHtml(t) +
+          `</div>` +
+          (open ? asnCardBodyHtml(t) : '') +
+          `</div>`
         );
       }
 
-      function asnEditRowHtml(t, i, months) {
+      function asnCardBodyHtml(t) {
+        const detail = t.id === asn.editingId ? asnEditFormHtml() : asnDetailHtml(t);
+        return `<div class="asn-card-body"><div class="asn-card-detail">${detail}</div><div class="asn-months">${asnMonthsStripHtml(t)}</div></div>`;
+      }
+
+      function asnFieldHtml(label, value) {
+        const v = value || '';
+        return `<div class="asn-fld"><label>${label}</label><div class="val${v ? '' : ' empty'}">${v ? esc(v) : '\u2014'}</div></div>`;
+      }
+
+      function asnDetailHtml(t) {
         return (
-          `<tr data-id="${esc(t.id)}" class="asn-editing">` +
-          `<td class="sticky-1">${i + 1}</td>` +
-          `<td class="sticky-2"><input type="text" class="asn-e-task"></td>` +
-          `<td><textarea class="asn-e-desc"></textarea></td>` +
-          `<td><input type="text" class="asn-e-assigned"></td>` +
-          `<td><input type="text" class="asn-e-freq"></td>` +
-          `<td><textarea class="asn-e-remarks"></textarea></td>` +
-          `<td style="white-space:nowrap"><button class="row-btn" data-act="save">Save</button>` +
-          `<button class="row-btn" data-act="cancel">Cancel</button></td>` +
-          asnMonthCellsHtml(t, months) +
-          '</tr>'
+          asnFieldHtml('Description', t.description) +
+          asnFieldHtml('Assigned to', t.assignedTo) +
+          asnFieldHtml('Frequency', t.frequency) +
+          asnFieldHtml('Remarks', t.remarks) +
+          `<div class="asn-actions"><button class="row-btn" data-act="edit">Edit</button>` +
+          `<button class="row-btn danger" data-act="delete">Delete</button></div>`
+        );
+      }
+
+      function asnEditFormHtml() {
+        return (
+          `<div class="asn-edit-form">` +
+          `<div><label>Task</label><input type="text" class="asn-e-task"></div>` +
+          `<div><label>Description</label><textarea class="asn-e-desc"></textarea></div>` +
+          `<div><label>Assigned to</label><input type="text" class="asn-e-assigned"></div>` +
+          `<div><label>Frequency</label><input type="text" class="asn-e-freq"></div>` +
+          `<div><label>Remarks</label><textarea class="asn-e-remarks"></textarea></div>` +
+          `<div class="asn-actions"><button class="row-btn" data-act="save">Save</button>` +
+          `<button class="row-btn" data-act="cancel">Cancel</button></div>` +
+          `</div>`
+        );
+      }
+
+      function asnMonthsStripHtml(t) {
+        const { prev, window, next } = asnVisibleMonths();
+        const showingPrev = asn.showPrev.has(t.id);
+        const showingNext = asn.showNext.has(t.id);
+        const prevBtn = prev.length
+          ? `<button class="asn-prev-btn" data-act="toggleprev">${showingPrev ? 'Hide previous' : 'Show previous months (' + prev.length + ')'}</button>`
+          : '';
+        const nextBtn = next.length
+          ? `<button class="asn-next-btn" data-act="togglenext">${showingNext ? 'Hide following' : 'Show following months (' + next.length + ')'}</button>`
+          : '';
+        const list = (showingPrev ? prev : []).concat(window, showingNext ? next : []);
+        return prevBtn + list.map((m) => asnMonthBlockHtml(t, m)).join('') + nextBtn;
+      }
+
+      function asnMonthBlockHtml(t, m) {
+        const e = (t.months || {})[m.key] || { status: '', doneBy: '' };
+        const isCurrent = m.key === asnCurrentMonthKey();
+        const opts = ASN_STATUSES
+          .map((s) => `<option value="${s.v}" ${s.v === e.status ? 'selected' : ''}>${s.l}</option>`)
+          .join('');
+        const done = esc(e.doneBy || '') || '<span class="ph">+ add name</span>';
+        return (
+          `<div class="asn-month ${isCurrent ? 'is-current' : ''}">` +
+          `<div class="asn-month-lbl">${m.label} ${asn.year}</div>` +
+          `<div class="asn-month-body">` +
+          `<select class="asn-status ${e.status ? 'as-' + e.status : ''}" data-id="${esc(t.id)}" data-month="${m.key}">${opts}</select>` +
+          `<div class="donecell" data-id="${esc(t.id)}" data-month="${m.key}" title="Click to edit">${done}</div>` +
+          `</div>` +
+          `</div>`
         );
       }
 
       // Fill edit inputs after render (values with newlines/quotes stay intact).
       function asnFillEditRow(t) {
-        const tr = asnRowsEl.querySelector(`tr[data-id="${CSS.escape(t.id)}"]`);
+        const tr = asnRowsEl.querySelector(`.asn-card[data-id="${CSS.escape(t.id)}"]`);
         if (!tr) return;
         tr.querySelector('.asn-e-task').value = t.task || '';
         tr.querySelector('.asn-e-desc').value = t.description || '';
@@ -1971,24 +2174,39 @@
         catch (err) { asnSetMsg(err.message, 'error'); renderAsnGrid(); }
       });
       asnRowsEl.addEventListener('click', (e) => {
-        const doneTd = e.target.closest('td.donecell');
-        if (doneTd) { asnEditDoneCell(doneTd); return; }
-        const btn = e.target.closest('.row-btn');
-        if (!btn) return;
-        const tr = btn.closest('tr');
-        const id = tr?.dataset.id;
+        const doneCell = e.target.closest('.donecell');
+        if (doneCell) { asnEditDoneCell(doneCell); return; }
+        const card = e.target.closest('.asn-card');
+        const id = card?.dataset.id;
         if (!id) return;
-        if (btn.dataset.act === 'edit') {
-          asn.editingId = id;
+        const btn = e.target.closest('.row-btn, .asn-prev-btn, .asn-next-btn');
+        if (btn) {
+          const act = btn.dataset.act;
+          if (act === 'toggleprev') {
+            if (asn.showPrev.has(id)) asn.showPrev.delete(id); else asn.showPrev.add(id);
+            renderAsnGrid();
+          } else if (act === 'togglenext') {
+            if (asn.showNext.has(id)) asn.showNext.delete(id); else asn.showNext.add(id);
+            renderAsnGrid();
+          } else if (act === 'edit') {
+            asn.editingId = id;
+            asn.expanded.add(id);
+            renderAsnGrid();
+            asnFillEditRow(asnTask(id));
+          } else if (act === 'cancel') {
+            asn.editingId = null;
+            renderAsnGrid();
+          } else if (act === 'save') {
+            asnSaveTaskEdits(card, id);
+          } else if (act === 'delete') {
+            asnDeleteTask(id);
+          }
+          return;
+        }
+        if (e.target.closest('.asn-card-head')) {
+          if (asn.editingId === id) return; // don't collapse mid-edit
+          if (asn.expanded.has(id)) asn.expanded.delete(id); else asn.expanded.add(id);
           renderAsnGrid();
-          asnFillEditRow(asnTask(id));
-        } else if (btn.dataset.act === 'cancel') {
-          asn.editingId = null;
-          renderAsnGrid();
-        } else if (btn.dataset.act === 'save') {
-          asnSaveTaskEdits(tr, id);
-        } else if (btn.dataset.act === 'delete') {
-          asnDeleteTask(id);
         }
       });
 
@@ -2172,6 +2390,102 @@
         }
       });
 
+      // ---- Microsoft 365 Service Health tab ----
+
+      const serviceHealthSection = document.getElementById('serviceHealthSection');
+      const shKpisEl = document.getElementById('shKpis');
+      const shMsgEl = document.getElementById('shMsg');
+      const shMetaEl = document.getElementById('shMeta');
+      const shIssueRowsEl = document.getElementById('shIssueRows');
+      const shServiceRowsEl = document.getElementById('shServiceRows');
+      const shServiceCountEl = document.getElementById('shServiceCount');
+      const SH_REFRESH_MS = 10 * 60 * 1000;
+
+      // Graph returns camelCase enums, e.g. "serviceDegradation" -> "Service Degradation".
+      function shLabel(value) {
+        return String(value || '')
+          .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+          .replace(/^./, (c) => c.toUpperCase());
+      }
+
+      function shStatusClass(status) {
+        if (status === 'serviceOperational') return 'sh-ok';
+        if (status === 'serviceDegradation' || status === 'serviceInterruption') return 'sh-bad';
+        return 'sh-warn';
+      }
+
+      async function loadServiceHealth() {
+        const seq = ++loadSeq;
+        try {
+          const res = await fetch('/api/service-health');
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Failed to load service health');
+          if (seq !== loadSeq) return; // switched away while loading — discard
+          renderServiceHealth(data);
+          setStatus('Microsoft 365 service health.', 'ok');
+        } catch (err) {
+          if (seq !== loadSeq) return;
+          shMsgEl.textContent = err.message;
+          shMsgEl.className = 'status mt-msg error';
+          setStatus(err.message, 'error');
+        }
+        clearTimeout(shRefreshTimer);
+        if (currentTab === 'servicehealth') {
+          shRefreshTimer = setTimeout(loadServiceHealth, SH_REFRESH_MS);
+        }
+      }
+
+      function renderServiceHealth(data) {
+        if (!data.configured) {
+          shKpisEl.innerHTML = '';
+          shIssueRowsEl.innerHTML = '';
+          shServiceRowsEl.innerHTML = '';
+          shMetaEl.textContent = '';
+          shServiceCountEl.textContent = '';
+          shMsgEl.textContent =
+            data.message ||
+            'Microsoft Service Health is not configured. In Azure this uses the App Service managed identity; locally run "az login" or set MS_HEALTH_MOCK=1.';
+          shMsgEl.className = 'status mt-msg';
+          return;
+        }
+
+        shMsgEl.textContent = '';
+        shMsgEl.className = 'status mt-msg';
+
+        const degraded = data.degradedServices.length;
+        shKpisEl.innerHTML =
+          kpiCard('Degraded Services', degraded, 'not fully operational',
+            degraded ? 'bad' : 'good', degraded ? 'accent-urgent' : 'accent-resolved') +
+          kpiCard('Open Incidents', data.incidentCount, 'unresolved',
+            data.incidentCount ? 'bad' : 'good', 'accent-open') +
+          kpiCard('Advisories', data.advisoryCount, 'unresolved', '', 'accent-pending') +
+          kpiCard('Services Monitored', data.services.length, 'in this tenant');
+
+        shMetaEl.textContent = `${data.activeIssues.length} open \u00B7 checked ${new Date(data.fetchedAt).toLocaleTimeString()}${data.mock ? ' \u00B7 sample data' : ''}`;
+        shIssueRowsEl.innerHTML = data.activeIssues.length
+          ? data.activeIssues.map((i) => {
+              const cls = i.classification === 'incident' ? 'sh-bad' : 'sh-info';
+              return `<tr>` +
+                `<td>${esc(i.service)}</td>` +
+                `<td class="wrap"><div class="sh-title">${esc(i.title)}</div>` +
+                (i.feature ? `<div class="sh-impact">${esc(i.feature)}</div>` : '') +
+                `</td>` +
+                `<td><span class="pill ${cls}">${esc(shLabel(i.classification))}</span></td>` +
+                `<td>${esc(shLabel(i.status))}</td>` +
+                `<td>${fmtDate(i.startDateTime)}</td>` +
+                `</tr>`;
+            }).join('')
+          : '<tr><td colspan="5" style="color:var(--muted);padding:18px 10px">No active Microsoft 365 issues.</td></tr>';
+
+        shServiceCountEl.textContent = degraded ? `${degraded} degraded` : 'All operational';
+        shServiceRowsEl.innerHTML = data.services.length
+          ? data.services.map((s) =>
+              `<tr><td>${esc(s.service)}</td>` +
+              `<td><span class="pill ${shStatusClass(s.status)}">${esc(shLabel(s.status))}</span></td></tr>`
+            ).join('')
+          : '<tr><td colspan="2" style="color:var(--muted);padding:18px 10px">No services reported.</td></tr>';
+      }
+
       async function loadData(isAuto = false) {
         if (!customerEl.value) { if (!isAuto) setStatus('Please choose a view.', 'error'); return; }
         const overview = isOverview();
@@ -2275,6 +2589,7 @@
             { k: 'dashboard', l: 'ZenDesk Data' },
             { k: 'maintenance', l: 'Maintenance Minutes' },
             { k: 'checks', l: 'Daily Checks Documentation' },
+            { k: 'servicehealth', l: 'Microsoft Service Health' },
             { k: 'employee', l: 'Employee KPI' },
           ],
         },
@@ -2327,7 +2642,11 @@
         if (!mtSelectedCustomerId) return;
         mtUpdateMsgEl.textContent = ''; mtUpdateMsgEl.className = 'status mt-msg';
         mtTextEl.value = '';
-        if (!mtDateEl.value) mtDateEl.value = new Date().toISOString().slice(0, 10);
+        const today = new Date().toISOString().slice(0, 10);
+        const firstOpen = new Date(mtLockCutoff() + 'T00:00:00Z');
+        firstOpen.setUTCDate(firstOpen.getUTCDate() + 1); // day after the Friday cutoff
+        mtDateEl.min = firstOpen.toISOString().slice(0, 10);
+        if (!mtDateEl.value || mtDateEl.value < mtDateEl.min) mtDateEl.value = today;
         const sel = mtCustomers.find((c) => c.id === mtSelectedCustomerId);
         mtLogModalTitleEl.textContent = sel ? `Log Daily Update — ${sel.name}` : 'Log Daily Update';
         openModal(mtLogModal);
@@ -2341,11 +2660,19 @@
         if (e.key === 'Escape') { closeModal(mtCustomerModal); closeModal(mtLogModal); }
       });
       mtUpdateRowsEl.addEventListener('click', (e) => {
+        const head = e.target.closest('tr.mt-month-head');
+        if (head) {
+          const month = head.dataset.month;
+          if (mtCollapsedMonths.has(month)) mtCollapsedMonths.delete(month); else mtCollapsedMonths.add(month);
+          renderUpdates(mtUpdates);
+          return;
+        }
         const btn = e.target.closest('button[data-act]');
         if (!btn) return;
         const tr = btn.closest('tr[data-id]');
         const id = tr?.dataset.id;
         if (!id) return;
+        if (tr.classList.contains('mt-locked')) return;
         const act = btn.dataset.act;
         if (act === 'edit') startEditUpdate(id);
         else if (act === 'delete') deleteUpdate(id);

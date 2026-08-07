@@ -76,16 +76,56 @@ SLA compliance by comparing response/resolution times to configurable targets:
 - `SLA_FIRST_RESPONSE_TARGET_MINUTES` (default 60)
 - `SLA_RESOLUTION_TARGET_MINUTES` (default 1440 = 24h)
 
+## Microsoft 365 Service Health
+
+The **Microsoft Service Health** tab lists services that are not fully operational
+and any unresolved incidents/advisories for your own tenant. It polls Microsoft
+Graph and auto-refreshes every 10 minutes.
+
+No client secret is used — the tenant blocks them, and none is needed:
+
+- **In Azure** the App Service **system-assigned managed identity** is used.
+- **Locally** the account from `az login` is used.
+- **`MS_HEALTH_MOCK=1`** shows representative sample data instead, for UI work or
+  when the signed-in CLI account has no access.
+
+### Granting the managed identity access
+
+Enable **App Service → Identity → System assigned → On** and copy the
+**Object (principal) ID**. The Graph app role can't be assigned from the portal,
+so run this once as an admin:
+
+```powershell
+Install-Module Microsoft.Graph -Scope CurrentUser   # first time only
+Connect-MgGraph -Scopes 'AppRoleAssignment.ReadWrite.All','Application.Read.All'
+
+$miObjectId = '<Object (principal) ID from App Service Identity>'
+$graph = Get-MgServicePrincipal -Filter "appId eq '00000003-0000-0000-c000-000000000000'"
+$role  = $graph.AppRole | Where-Object {
+  $_.Value -eq 'ServiceHealth.Read.All' -and $_.AllowedMemberTypes -contains 'Application'
+}
+
+New-MgServicePrincipalAppRoleAssignment -ServicePrincipalId $miObjectId `
+  -PrincipalId $miObjectId -ResourceId $graph.Id -AppRoleId $role.Id
+```
+
+Role assignments can take a few minutes to propagate; restart the app if the
+first request still returns a permission error.
+
+If none of the above is available, the tab loads and reports what is missing;
+the rest of the app is unaffected.
+
 ## Project structure
 
 ```
 src/
-  server.js     Express app + API routes
-  zendesk.js    Zendesk API client & data fetchers
-  metrics.js    Metric calculations
-  insights.js   Azure OpenAI narrative generation (with fallback)
-  charts.js     Chart PNG rendering
-  report.js     Word (.docx) builder
+  server.js         Express app + API routes
+  zendesk.js        Zendesk API client & data fetchers
+  metrics.js        Metric calculations
+  insights.js       Report narrative generation
+  charts.js         Chart PNG rendering
+  report.js         Word (.docx) builder
+  serviceHealth.js  Microsoft 365 service health (Microsoft Graph)
 public/
   index.html    Web UI (customer dropdown + month picker)
 ```

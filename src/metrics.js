@@ -103,6 +103,25 @@ export function formatMinutes(mins) {
   return `${h}h ${m}m`;
 }
 
+/**
+ * CSP view: solved/closed tickets with the agent time logged via the Time
+ * Tracking app. Tickets without logged time show '-' and are excluded from
+ * the average.
+ * @param {Array} rows - from getCspTickets
+ */
+export function computeCsp(rows) {
+  const avg = average(rows.map((r) => r.loggedMinutes));
+  return {
+    count: rows.length,
+    avgResolutionMinutes: avg,
+    avgResolutionFormatted: avg == null ? '-' : formatMinutes(avg),
+    rows: rows.map((r) => ({
+      ...r,
+      timeTaken: r.loggedMinutes == null ? '-' : formatMinutes(r.loggedMinutes),
+    })),
+  };
+}
+
 export function formatPct(pct) {
   return pct == null ? 'N/A' : `${pct.toFixed(1)}%`;
 }

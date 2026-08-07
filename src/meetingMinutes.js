@@ -44,10 +44,68 @@ function withLock(fn) {
   return run;
 }
 
-/** Returns all maintenance customers, alphabetically. */
+// Logs lock at 18:00 every Friday, Singapore time (fixed UTC+8, no DST).
+// Returns the YYYY-MM-DD of the most recent Friday whose 6pm has passed; any
+// log dated on or before it is locked.
+function weeklyLockCutoff() {
+  const SGT_OFFSET_MS = 8 * 60 * 60 * 1000;
+  const sgt = new Date(Date.now() + SGT_OFFSET_MS); // read via getUTC* for SGT wall-clock
+  const day = sgt.getUTCDay(); // 0=Sun .. 5=Fri .. 6=Sat
+  const minutes = sgt.getUTCHours() * 60 + sgt.getUTCMinutes();
+  // Days back to the most recent Friday whose 18:00 has already elapsed.
+  let back = (day - 5 + 7) % 7;
+  if (day === 5 && minutes < 18 * 60) back = 7; // before this Friday's 6pm
+  sgt.setUTCDate(sgt.getUTCDate() - back);
+  return sgt.toISOString().slice(0, 10);
+}
+
+function isDateLocked(dateStr) {
+  const day = String(dateStr || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  return day <= weeklyLockCutoff();
+}
+
+function lockedError() {
+  const err = new Error('That week is locked — logs lock at 6pm every Friday (SGT).');
+  err.status = 403;
+  return err;
+}
+
+/** Returns all maintenance customers, alphabetically (includes archived flag). */
 export async function listCustomers() {
   const store = await readStore();
   return [...store.customers].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * Archives or restores a customer. Archived customers are hidden from the
+ * logging UI but keep all their updates (nothing is deleted).
+ */
+export async function setCustomerArchived(id, archived) {
+  const cid = String(id || '').trim();
+  if (!cid) {
+    const err = new Error('Customer id is required.');
+    err.status = 400;
+    throw err;
+  }
+  return withLock(async () => {
+    const store = await readStore();
+    const customer = store.customers.find((c) => c.id === cid);
+    if (!customer) {
+      const err = new Error('Customer not found.');
+      err.status = 404;
+      throw err;
+    }
+    if (archived) {
+      customer.archived = true;
+      customer.archivedAt = new Date().toISOString();
+    } else {
+      delete customer.archived;
+      delete customer.archivedAt;
+    }
+    await writeStore(store);
+    return customer;
+  });
 }
 
 /** Adds a new customer. Rejects blank or duplicate (case-insensitive) names. */
@@ -109,6 +167,7 @@ export async function addUpdate({ customerId, date, text, user }) {
   const day = String(date || '').trim();
   const validDay = /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : new Date().toISOString().slice(0, 10);
   const author = String(user || 'Unknown').trim() || 'Unknown';
+  if (isDateLocked(validDay)) throw lockedError();
   return withLock(async () => {
     const store = await readStore();
     if (!store.customers.some((c) => c.id === cid)) {
@@ -160,6 +219,7 @@ export async function editUpdate(id, { date, text, user }) {
       err.status = 404;
       throw err;
     }
+    if (isDateLocked(entry.date)) throw lockedError();
     if (text != null) {
       const body = String(text).trim();
       if (!body) {
@@ -184,6 +244,7 @@ export async function editUpdate(id, { date, text, user }) {
         err.status = 409;
         throw err;
       }
+      if (isDateLocked(day)) throw lockedError();
       entry.date = day;
     }
     const author = user == null ? '' : String(user).trim();
@@ -210,6 +271,7 @@ export async function deleteUpdate(id) {
       err.status = 404;
       throw err;
     }
+    if (isDateLocked(store.updates[idx].date)) throw lockedError();
     const [removed] = store.updates.splice(idx, 1);
     await writeStore(store);
     return removed;
