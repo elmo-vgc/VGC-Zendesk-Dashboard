@@ -241,6 +241,22 @@
       .azc-head input { padding: 6px 9px; font-size: 13px; border: 1px solid var(--border); border-radius: 7px; background: #fff; }
       .azc-head input[type="date"] { max-width: 170px; }
       .azc-head input[type="text"] { min-width: 200px; }
+      /* ---- Dashboard: KPI column with collapsible charts alongside ---- */
+      .dash-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); gap: 16px; align-items: start; margin-bottom: 24px; }
+      @media (max-width: 1280px) { .dash-top { grid-template-columns: 1fr; } }
+      .dash-top > .kpis { margin-bottom: 0; }
+      /* auto-fit (not auto-fill) so empty tracks collapse instead of padding the row. */
+      .dash-top .kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+      /* The grid goes on the inner view wrappers, since those are what hold the cards. */
+      .dash-charts > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+      @media (max-width: 620px) { .dash-charts > div { grid-template-columns: 1fr; } }
+      /* min-width:0 lets the canvas shrink; grid items default to min-width:auto and overflow. */
+      .chart-card { min-width: 0; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; }
+      .chart-card > summary { cursor: pointer; font-size: 13px; font-weight: 700; list-style: none; display: flex; align-items: center; gap: 7px; }
+      .chart-card > summary::-webkit-details-marker { display: none; }
+      .chart-card > summary::before { content: '\25b8'; color: var(--muted); font-size: 11px; transition: transform .15s; }
+      .chart-card[open] > summary::before { transform: rotate(90deg); }
+      .chart-wrap.sm { height: 150px; min-width: 0; margin-top: 10px; }
       /* ---- Microsoft service health tab ---- */
       .sh-ok { background: #dcfce7; color: #15803d; }
       .sh-bad { background: #fee2e2; color: #b91c1c; }
@@ -306,14 +322,34 @@
       <div id="empty" class="empty">Choose <strong>All Customers</strong> for a company-wide overview, or pick a customer for details.</div>
 
       <section id="dashboard" class="hidden">
-        <div class="kpis" id="kpis"></div>
+        <div class="dash-top">
+          <div class="kpis" id="kpis"></div>
+          <aside class="dash-charts" id="dashCharts">
+            <div id="customerCharts">
+              <details class="chart-card" open>
+                <summary>Tickets by Status</summary>
+                <div class="chart-wrap sm"><canvas id="statusChart"></canvas></div>
+              </details>
+              <details class="chart-card" open>
+                <summary>Tickets by Priority</summary>
+                <div class="chart-wrap sm"><canvas id="priorityChart"></canvas></div>
+              </details>
+            </div>
+            <div id="overviewCharts" class="hidden">
+              <details class="chart-card" open>
+                <summary>Tickets by Status (All)</summary>
+                <div class="chart-wrap sm"><canvas id="ovStatusChart"></canvas></div>
+              </details>
+              <details class="chart-card" open>
+                <summary>Tickets by Priority (All)</summary>
+                <div class="chart-wrap sm"><canvas id="ovPriorityChart"></canvas></div>
+              </details>
+            </div>
+          </aside>
+        </div>
 
         <!-- Single customer view -->
         <div id="customerView">
-          <div class="grid2">
-            <div class="panel"><h3>Tickets by Status</h3><div class="chart-wrap"><canvas id="statusChart"></canvas></div></div>
-            <div class="panel"><h3>Tickets by Priority</h3><div class="chart-wrap"><canvas id="priorityChart"></canvas></div></div>
-          </div>
           <div class="panel">
             <div class="table-head"><h3 style="margin:0">Ticket Details</h3><span id="ticketCount" class="refresh-meta"></span></div>
             <div class="table-wrap">
@@ -327,10 +363,6 @@
 
         <!-- All customers overview -->
         <div id="overviewView" class="hidden">
-          <div class="grid2">
-            <div class="panel"><h3>Tickets by Status (All)</h3><div class="chart-wrap"><canvas id="ovStatusChart"></canvas></div></div>
-            <div class="panel"><h3>Tickets by Priority (All)</h3><div class="chart-wrap"><canvas id="ovPriorityChart"></canvas></div></div>
-          </div>
           <div class="panel">
             <div class="table-head"><h3 style="margin:0">Ticket Details</h3><span id="ovTicketCount" class="refresh-meta"></span></div>
             <div class="table-wrap">
@@ -1041,7 +1073,7 @@
                   if (els && els.length) opts.onClick(labels[els[0].index]);
                 }
               : undefined,
-            plugins: { legend: { display: isPie, position: 'right' } },
+            plugins: { legend: { display: isPie, position: 'bottom', labels: { boxWidth: 12, padding: 8, font: { size: 11 } } } },
             scales: isPie ? {} : {
               x: { beginAtZero: true, ticks: { precision: 0 } },
               y: { beginAtZero: true, ticks: { precision: 0 } },
@@ -1049,6 +1081,15 @@
           },
         });
       }
+
+      // Chart.js renders at zero height inside a closed <details>, so resize on open.
+      // 'toggle' does not bubble, hence the capture-phase listener.
+      document.getElementById('dashCharts').addEventListener('toggle', (e) => {
+        if (!e.target.open) return;
+        const canvas = e.target.querySelector('canvas');
+        const chart = canvas && charts[canvas.id];
+        if (chart) chart.resize();
+      }, true);
 
       // ---- Single customer ----
       function renderCustomer(data) {
@@ -1060,7 +1101,6 @@
           kpiCard('Pending', m.pending, 'awaiting action', '', 'accent-pending', 'pending'),
           kpiCard('On Hold', m.hold, 'paused', '', '', 'hold'),
           kpiCard('Resolved', m.resolved, `${resolveRate}% of total`, '', 'accent-resolved', 'resolved'),
-          kpiCard('CSAT', fmtPct(m.csat.csatPct), `${m.csat.ratedTotal} ratings`, csatClass(m.csat.csatPct), '', 'csat'),
         ].join('');
         drawChart('statusChart', 'doughnut', m.byStatus, STATUS_COLORS);
         drawChart('priorityChart', 'bar', m.byPriority, PRIORITY_COLORS);
@@ -1078,16 +1118,10 @@
           const today = [
             kpiCard('Total Tickets Handled', m.updatedCount || 0, 'updated since 18:00 yesterday', '', 'accent-open', 'updated'),
             kpiCard('Tickets Came In', m.total, 'since 18:00 yesterday', '', '', 'all'),
-            kpiCard('Active Customers', m.activeCustomers, 'with tickets'),
             kpiCard('Open', m.open, 'new + open', '', 'accent-open', 'open'),
             kpiCard('Pending', m.pending, 'awaiting action', '', 'accent-pending', 'pending'),
             kpiCard('On Hold', m.hold, 'paused', '', '', 'hold'),
             kpiCard('Resolved', m.resolved, `${resolveRate}% of total`, '', 'accent-resolved', 'resolved'),
-            kpiCard('CSAT', fmtPct(m.csat.csatPct), `${m.csat.ratedTotal} ratings`, csatClass(m.csat.csatPct), '', 'csat'),
-          ];
-          const outstanding = [
-            kpiCard('All Outstanding Pending', m.pendingCount || 0, 'all-time pending', '', 'accent-pending', 'pending_all'),
-            kpiCard('All Outstanding On Hold', m.holdCount || 0, 'all-time on hold', '', 'accent-urgent', 'hold_all'),
           ];
           const aged = [
             kpiCard('Pending > 3 Days', m.agedPendingCount || 0, 'aged &amp; still pending', m.agedPendingCount > 0 ? 'bad' : '', 'accent-pending', 'aged_pending'),
@@ -1096,17 +1130,14 @@
           ];
           document.getElementById('kpis').innerHTML =
             kpiGroup('Today', today) +
-            kpiGroup('All Outstanding', outstanding) +
             kpiGroup('Aged \u2014 Over 3 Days', aged);
         } else {
           document.getElementById('kpis').innerHTML = [
             kpiCard('Tickets Came In', m.total, 'all customers', '', '', 'all'),
-            kpiCard('Active Customers', m.activeCustomers, 'with tickets'),
             kpiCard('Open', m.open, 'new + open', '', 'accent-open', 'open'),
             kpiCard('Pending', m.pending, 'awaiting action', '', 'accent-pending', 'pending'),
             kpiCard('On Hold', m.hold, 'paused', '', '', 'hold'),
             kpiCard('Resolved', m.resolved, `${resolveRate}% of total`, '', 'accent-resolved', 'resolved'),
-            kpiCard('CSAT', fmtPct(m.csat.csatPct), `${m.csat.ratedTotal} ratings`, csatClass(m.csat.csatPct), '', 'csat'),
           ].join('');
         }
         drawChart('ovStatusChart', 'doughnut', m.byStatus, STATUS_COLORS);
@@ -2516,6 +2547,8 @@
           dashEl.classList.remove('hidden');
           customerView.classList.toggle('hidden', overview);
           overviewView.classList.toggle('hidden', !overview);
+          document.getElementById('customerCharts').classList.toggle('hidden', overview);
+          document.getElementById('overviewCharts').classList.toggle('hidden', !overview);
           downloadBtn.disabled = overview;
           downloadBtn.title = overview ? 'Select a specific customer to generate a report' : '';
 

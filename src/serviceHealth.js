@@ -59,9 +59,17 @@ async function tokenFromManagedIdentity() {
       3600;
     return { value: data.access_token, ttl };
   } catch (err) {
-    const detail = err.response?.data?.error?.message || err.response?.data?.Message || err.code;
+    const body = err.response?.data;
+    const detail =
+      body?.error?.message ||
+      body?.Message ||
+      body?.error_description ||
+      body?.error ||
+      (typeof body === 'string' ? body.slice(0, 300) : '') ||
+      err.code;
+    const status = err.response?.status ? ` (HTTP ${err.response.status})` : '';
     const clean = new Error(
-      `Managed identity token request failed${detail ? `: ${String(detail).split('\n')[0]}` : '.'}`
+      `Managed identity token request failed${status}${detail ? `: ${String(detail).split('\n')[0]}` : '.'}`
     );
     clean.status = 502;
     throw clean;
